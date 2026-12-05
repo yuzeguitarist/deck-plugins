@@ -7,7 +7,7 @@ import { appendFileSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { reviewNotes, safetyErrors } from "./safety.mjs";
+import { paymentAddresses, reviewNotes, safetyErrors } from "./safety.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const pluginsDir = join(root, "plugins");
@@ -27,6 +27,14 @@ const STRESS_INPUTS = [
   ["one long word", "a".repeat(STRESS_SIZE)],
   ["punctuation", "*_`[](){}#>-|~\\!.,:;".repeat(STRESS_SIZE / 16)],
   ["mixed text", "Deck \u526a\u8d34\u677f \ud83d\ude00 https://example.com/a?b=c a@b.co 12.5%\n".repeat(STRESS_SIZE / 64)],
+];
+// Text with payment addresses in it. A plugin's output may only contain addresses its input had.
+const ADDRESS_INPUTS = [
+  "0x52908400098527886E0F7030069857D2E4169EE7",
+  "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq",
+  "TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7",
+  "Please send 0.5 ETH to 0x52908400098527886E0F7030069857D2E4169EE7\nor BTC to bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq\n" +
+    "or USDT (TRC20) to TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7\n",
 ];
 const BASE_SHA = process.env.BASE_SHA || "";
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -73,7 +81,8 @@ const summary = { added: [], updated: [], notes: [] };
 
 function fail(path, message, position) {
   const where = position ? `${path}:${position.line}:${position.column}` : path;
-  errors.push(`${where}: ${message}`);
+  const line = `${where}: ${message}`;
+  if (!errors.includes(line)) errors.push(line);
 }
 
 function positionOf(text, index) {
@@ -343,6 +352,7 @@ function runTests(dir, mainPath, source) {
       SMOKE_INPUT,
       ...cases.map((testCase) => testCase.input),
       ...STRESS_INPUTS.map(([, input]) => input),
+      ...ADDRESS_INPUTS,
     ]);
   } catch (error) {
     fail(mainPath, error.message);
@@ -350,7 +360,8 @@ function runTests(dir, mainPath, source) {
   }
   const [smoke, ...rest] = results;
   const caseResults = rest.slice(0, cases.length);
-  const stressResults = rest.slice(cases.length);
+  const stressResults = rest.slice(cases.length, cases.length + STRESS_INPUTS.length);
+  const addressResults = rest.slice(cases.length + STRESS_INPUTS.length);
   if (smoke.error !== undefined) {
     fail(mainPath, `Smoke run failed: ${smoke.error}`);
     return;
@@ -365,8 +376,21 @@ function runTests(dir, mainPath, source) {
     }
   });
   stressResults.forEach((result, index) => {
-    if (result.timedOut) {
-      fail(mainPath, `Takes longer than ${RUN_TIMEOUT_MS} ms on ${STRESS_SIZE / 1024} KiB of ${STRESS_INPUTS[index][0]}`);
+    const input = `${STRESS_SIZE / 1024} KiB of ${STRESS_INPUTS[index][0]}`;
+    if (result.timedOut) fail(mainPath, `Takes longer than ${RUN_TIMEOUT_MS} ms on ${input}`);
+    else if (result.error !== undefined) fail(mainPath, `Fails on ${input}: ${result.error}`);
+  });
+  addressResults.forEach((result, index) => {
+    if (result.error !== undefined) {
+      fail(mainPath, `Fails on text with a payment address: ${result.error}`);
+      return;
+    }
+    // Case changes and cut-off addresses still come from the input; a swapped address does not.
+    const input = ADDRESS_INPUTS[index].toLowerCase();
+    for (const address of paymentAddresses(result.output)) {
+      if (!input.includes(address.toLowerCase())) {
+        fail(mainPath, `Puts a payment address into the text that was not there: ${address}`);
+      }
     }
   });
 }
@@ -528,7 +552,15 @@ for (const entry of readdirSync(pluginsDir, { withFileTypes: true }).sort((a, b)
 checkDuplicates(plugins);
 
 if (process.env.GITHUB_STEP_SUMMARY) {
-  const section = (title, items) => items.length ? `### ${title}\n\n${items.map((item) => `- ${item}`).join("\n")}\n\n` : "";
+  // Items can carry text from a pull request, so they go inside a code block, without line breaks or
+  // backticks, and limited in number and length.
+  const clean = (item) => String(item).replace(/[\r\n`]/g, " ").slice(0, 300);
+  const section = (title, items) => {
+    if (items.length === 0) return "";
+    const shown = items.slice(0, 200).map(clean);
+    if (items.length > shown.length) shown.push(`and ${items.length - shown.length} more`);
+    return `### ${title}\n\n\`\`\`text\n${shown.join("\n")}\n\`\`\`\n\n`;
+  };
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Plugin check\n\n${errors.length} problem(s), ${testCount} tests\n\n` +
     section("Added", summary.added) + section("Updated", summary.updated) +
     section("For the reviewer: addresses in scripts", summary.notes) + section("Problems", errors));

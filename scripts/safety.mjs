@@ -59,6 +59,19 @@ const CRYPTO_ADDRESSES = [
   ["a Monero address", /\b[48][0-9AB][1-9A-HJ-NP-Za-km-z]{93}\b/],
 ];
 
+// Address formats with enough structure that ordinary transformed text never forms one by chance.
+const STRUCTURED_ADDRESSES = [
+  /\b0x[0-9a-fA-F]{40}\b/g,
+  /\b(?:bc1|tb1)[ac-hj-np-z02-9]{11,71}\b/g,
+  /\bT[1-9A-HJ-NP-Za-km-z]{33}\b/g,
+];
+
+// The payment addresses found in a text, used to check at run time that a plugin never puts an
+// address into its output that was not in its input.
+export function paymentAddresses(text) {
+  return new Set(STRUCTURED_ADDRESSES.flatMap((pattern) => [...text.matchAll(pattern)].map((match) => match[0])));
+}
+
 const URL_PATTERN = /\bhttps?:\/\/[^\s"'`)<>\\]+/g;
 const EMAIL_PATTERN = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
 const BASE64_PATTERN = /^[A-Za-z0-9+/]{40,}={0,2}$/;

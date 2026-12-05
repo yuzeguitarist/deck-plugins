@@ -65,7 +65,8 @@ Plugins in this repository work offline. `scripts/safety.mjs` also rejects a scr
 - hides text: a `\x`, `\u` or octal escape that spells a printable ASCII character, `\u` escapes in names, `String.fromCharCode` or `fromCodePoint` with a printable character code, an array of eight or more printable character codes, `atob` of a fixed string, or a base64-like string of 40 or more characters
 - contains a cryptocurrency address (Bitcoin, Ethereum-style, Litecoin, Tron, Dogecoin, XRP, Monero)
 - has a line longer than 200 characters
-- takes longer than one second on 256 KiB of line breaks, Windows line breaks, spaces, a single word, punctuation or mixed text
+- takes longer than one second, throws or returns something other than a string on 256 KiB of line breaks, Windows line breaks, spaces, a single word, punctuation or mixed text
+- puts a payment address into text that did not contain it: the check runs the plugin on text with Ethereum, Bitcoin and Tron addresses and compares the addresses in the output with the input
 
 URLs and email addresses in a script are listed in the check's summary for the reviewer.
 
