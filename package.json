@@ -1,0 +1,14 @@
+{
+  "name": "deck-plugins",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "acorn": "8.19.0"
+  }
+}

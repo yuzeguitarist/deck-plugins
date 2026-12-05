@@ -1,12 +1,13 @@
 // Checks every plugin under plugins/ against the rules Deck applies when it installs a plugin
 // and the rules of this repository, then runs each plugin's tests.
 // Usage: node scripts/check.mjs
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstatSync, readdirSync, readFileSync } from "node:fs";
+import { appendFileSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { reviewNotes, safetyErrors } from "./safety.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const pluginsDir = join(root, "plugins");
@@ -16,12 +17,24 @@ const MAX_FILE_BYTES = 1024 * 1024;
 const RUN_TIMEOUT_MS = 1000;
 const PROCESS_TIMEOUT_MS = 30_000;
 const SMOKE_INPUT = "Deck preflight smoke test";
+// Large inputs every plugin must get through within RUN_TIMEOUT_MS, to catch code (often a regular
+// expression) whose running time explodes on long text.
+const STRESS_SIZE = 256 * 1024;
+const STRESS_INPUTS = [
+  ["line breaks followed by a letter", "\n".repeat(STRESS_SIZE) + "a"],
+  ["Windows line breaks followed by a letter", "\r\n".repeat(STRESS_SIZE / 2) + "a"],
+  ["spaces followed by a letter", " ".repeat(STRESS_SIZE) + "x"],
+  ["one long word", "a".repeat(STRESS_SIZE)],
+  ["punctuation", "*_`[](){}#>-|~\\!.,:;".repeat(STRESS_SIZE / 16)],
+  ["mixed text", "Deck \u526a\u8d34\u677f \ud83d\ude00 https://example.com/a?b=c a@b.co 12.5%\n".repeat(STRESS_SIZE / 64)],
+];
+const BASE_SHA = process.env.BASE_SHA || "";
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 const MAIN_PATTERN = /^[A-Za-z0-9_-]+\.js$/;
 const ICON_PATTERN = /^[a-z0-9]+(?:\.[a-z0-9]+)*$/;
 const PRINTABLE_ASCII = /^[\x20-\x7E]+$/;
-const INVISIBLE = /[\p{Cc}\p{Cf}]/u;
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu;
 const MANIFEST_KEYS = new Set(["name", "description", "author", "version", "main", "icon", "permissions", "localizations"]);
 // The languages Deck itself is localized into, besides English (Deck/Resources/Localizable.xcstrings).
 const LOCALES = ["zh-Hans", "zh-Hant", "ja", "ko", "de", "fr"];
@@ -53,10 +66,10 @@ const FORBIDDEN = [
   [/\basync\s+function\s+transform\s*\(/, "transform(input) must return a string synchronously, so it cannot be async"],
 ];
 const TRANSFORM_PATTERNS = [/\bfunction\s+transform\s*\(/, /\btransform\s*:\s*function\s*\(/, /\btransform\s*=\s*\(/];
-const FETCH_PATTERN = /\bfetch\s*\(/;
 
 const errors = [];
 let testCount = 0;
+const summary = { added: [], updated: [], notes: [] };
 
 function fail(path, message, position) {
   const where = position ? `${path}:${position.line}:${position.column}` : path;
@@ -101,7 +114,7 @@ function checkText(path, field, value, limit, englishOnly) {
   }
   if (value !== value.trim()) fail(path, `${field} has spaces at the start or end`);
   if ([...value].length > limit) fail(path, `${field} is longer than ${limit} characters`);
-  if (INVISIBLE.test(value)) fail(path, `${field} contains invisible or control characters`);
+  if (value.match(INVISIBLE)) fail(path, `${field} contains invisible or control characters`);
   if (englishOnly && !PRINTABLE_ASCII.test(value)) {
     fail(path, `${field} must be English (printable ASCII); put other languages under localizations`);
   }
@@ -133,6 +146,8 @@ function checkManifest(path, manifest) {
       fail(path, 'permissions may only contain "network"');
     } else if (permissions.network !== undefined && typeof permissions.network !== "boolean") {
       fail(path, "permissions.network must be true or false");
+    } else if (permissions.network === true) {
+      fail(path, "Plugins in this repository work offline: permissions.network cannot be true");
     }
   }
   if (manifest.localizations !== undefined) {
@@ -156,7 +171,7 @@ function checkManifest(path, manifest) {
   return manifest;
 }
 
-function checkScriptText(path, source, requiresNetwork) {
+function checkScriptText(path, source) {
   const nonAscii = source.search(/[^\x00-\x7F]/);
   if (nonAscii !== -1) {
     fail(path, "Scripts are ASCII only: write comments in English and other characters as \\u escapes", positionOf(source, nonAscii));
@@ -168,13 +183,6 @@ function checkScriptText(path, source, requiresNetwork) {
   if (!TRANSFORM_PATTERNS.some((pattern) => pattern.test(source))) {
     fail(path, "The script must define a global transform(input) function");
   }
-  const fetchMatch = FETCH_PATTERN.exec(source);
-  if (fetchMatch && !requiresNetwork) {
-    fail(path, "The script calls fetch() but manifest.permissions.network is not true", positionOf(source, fetchMatch.index));
-  }
-  if (!fetchMatch && requiresNetwork) {
-    fail(path, "manifest.permissions.network is true but the script never calls fetch()");
-  }
   try {
     new vm.Script(source, { filename: path });
   } catch (error) {
@@ -182,6 +190,8 @@ function checkScriptText(path, source, requiresNetwork) {
     fail(path, `Syntax error: ${error.message}`, line ? { line: Number(line[1]), column: 1 } : undefined);
     return false;
   }
+  for (const error of safetyErrors(source)) fail(path, error.message, error);
+  for (const note of reviewNotes(source)) summary.notes.push(`${path}: ${note}`);
   return true;
 }
 
@@ -265,10 +275,12 @@ function childMain() {
   process.stdin.on("end", () => {
     const { path, source, inputs, timeoutMs } = JSON.parse(data);
     const results = inputs.map((input) => {
+      // The timeout error comes from inside the context, so it is recognized by the time spent.
+      const started = Date.now();
       try {
         return { output: runTransform(path, source, input, timeoutMs) };
       } catch (error) {
-        return { error: describe(error) };
+        return { error: describe(error), timedOut: Date.now() - started >= timeoutMs };
       }
     });
     process.stdout.write(JSON.stringify(results));
@@ -327,12 +339,18 @@ function runTests(dir, mainPath, source) {
   const cases = readTestCases(`${dir}/tests.json`);
   let results;
   try {
-    results = runInChild(mainPath, source, [SMOKE_INPUT, ...cases.map((testCase) => testCase.input)]);
+    results = runInChild(mainPath, source, [
+      SMOKE_INPUT,
+      ...cases.map((testCase) => testCase.input),
+      ...STRESS_INPUTS.map(([, input]) => input),
+    ]);
   } catch (error) {
     fail(mainPath, error.message);
     return;
   }
-  const [smoke, ...caseResults] = results;
+  const [smoke, ...rest] = results;
+  const caseResults = rest.slice(0, cases.length);
+  const stressResults = rest.slice(cases.length);
   if (smoke.error !== undefined) {
     fail(mainPath, `Smoke run failed: ${smoke.error}`);
     return;
@@ -344,6 +362,11 @@ function runTests(dir, mainPath, source) {
       fail(testCase.label, result.error);
     } else if (result.output !== testCase.output) {
       fail(testCase.label, `Expected ${JSON.stringify(testCase.output)}, got ${JSON.stringify(result.output)}`);
+    }
+  });
+  stressResults.forEach((result, index) => {
+    if (result.timedOut) {
+      fail(mainPath, `Takes longer than ${RUN_TIMEOUT_MS} ms on ${STRESS_SIZE / 1024} KiB of ${STRESS_INPUTS[index][0]}`);
     }
   });
 }
@@ -394,10 +417,8 @@ function checkPlugin(id) {
   const source = decodeUtf8(mainPath, files.get(manifest.main));
   if (source === null) return null;
 
-  const requiresNetwork = manifest.permissions?.network === true;
-  const compiles = checkScriptText(mainPath, source, requiresNetwork);
-  // Like Deck's preflight, plugins that call fetch() are not run.
-  if (compiles && !requiresNetwork) runTests(dir, mainPath, source);
+  if (checkScriptText(mainPath, source)) runTests(dir, mainPath, source);
+  checkUpdate(dir, manifest, files);
 
   return {
     id,
@@ -410,9 +431,51 @@ function checkPlugin(id) {
   };
 }
 
-// Names are compared the way a reader would see them: Unicode-normalized, ignoring case and spacing.
+// Reads a file as it was at BASE_SHA (the pull request's base, or the commit before a push).
+function fileAtBase(path) {
+  try {
+    return execFileSync("git", ["show", `${BASE_SHA}:${path}`], { cwd: root, stdio: ["ignore", "pipe", "ignore"] });
+  } catch {
+    return null;
+  }
+}
+
+function compareVersions(a, b) {
+  const [x, y] = [a, b].map((version) => version.split(".").map(Number));
+  for (let i = 0; i < 3; i += 1) if (x[i] !== y[i]) return x[i] - y[i];
+  return 0;
+}
+
+// A changed plugin must raise its version, so people who installed it can tell an update apart.
+function checkUpdate(dir, manifest, files) {
+  if (!BASE_SHA) return;
+  const before = fileAtBase(`${dir}/manifest.json`);
+  if (before === null) {
+    summary.added.push(dir);
+    return;
+  }
+  const changed = [...files.keys()].some((name) => {
+    const old = fileAtBase(`${dir}/${name}`);
+    return old === null || !old.equals(files.get(name));
+  });
+  if (!changed) return;
+  let oldVersion = null;
+  try {
+    oldVersion = JSON.parse(before.toString("utf8")).version;
+  } catch {
+    // The old manifest was invalid; any valid version counts as an update.
+  }
+  summary.updated.push(`${dir} ${oldVersion ?? "?"} -> ${manifest.version}`);
+  if (typeof oldVersion === "string" && VERSION_PATTERN.test(oldVersion) && typeof manifest.version === "string" &&
+      VERSION_PATTERN.test(manifest.version) && compareVersions(manifest.version, oldVersion) <= 0) {
+    fail(`${dir}/manifest.json`, `The plugin changed, so version must be higher than ${oldVersion}`);
+  }
+}
+
+// Names are compared the way a reader would see them: Unicode NFKC normalized, without invisible
+// characters or whitespace, ignoring case.
 function nameKey(name) {
-  return name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+  return name.normalize("NFKC").replace(INVISIBLE, "").replace(/\s+/g, "").toLowerCase();
 }
 
 // The name each language shows: its own translation, or the English name when it has none.
@@ -463,6 +526,13 @@ for (const entry of readdirSync(pluginsDir, { withFileTypes: true }).sort((a, b)
   if (plugin) plugins.push(plugin);
 }
 checkDuplicates(plugins);
+
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const section = (title, items) => items.length ? `### ${title}\n\n${items.map((item) => `- ${item}`).join("\n")}\n\n` : "";
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Plugin check\n\n${errors.length} problem(s), ${testCount} tests\n\n` +
+    section("Added", summary.added) + section("Updated", summary.updated) +
+    section("For the reviewer: addresses in scripts", summary.notes) + section("Problems", errors));
+}
 
 if (errors.length > 0) {
   console.error(errors.join("\n"));

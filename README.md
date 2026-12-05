@@ -10,6 +10,7 @@ Script plugins for [Deck](https://github.com/yuzeguitarist/Deck), a clipboard ma
 | `plugins/<id>/index.js` | The script (the file named by `main`) |
 | `plugins/<id>/tests.json` | Inputs and the outputs the script must return |
 | `scripts/check.mjs` | Checks every plugin and runs its tests |
+| `scripts/safety.mjs` | The safety rules for scripts |
 
 The folder name is the plugin id: 3 to 64 lowercase letters, digits and single hyphens. Deck installs a plugin into `~/.deck/scripts/<id>/`.
 
@@ -44,16 +45,29 @@ The folder name is the plugin id: 3 to 64 lowercase letters, digits and single h
 | `version` | yes | `major.minor.patch` |
 | `main` | yes | A `.js` file in the plugin folder |
 | `icon` | yes | An SF Symbol name |
-| `permissions.network` | no | `true` lets the script call `fetch()` |
+| `permissions.network` | no | Must be `false` or left out: plugins in this repository work offline |
 | `localizations` | no | Name and description in other languages Deck is localized into: `zh-Hans`, `zh-Hant`, `ja`, `ko`, `de`, `fr`. Each holds `name` (up to 40 characters) and `description` (up to 160). A missing language shows the English text |
 
 ## The script
 
 The script defines a global `transform(input)` that takes the item's text and returns a string synchronously. Scripts are ASCII only: other characters are written as `\u` escapes.
 
-Available inside Deck: `Deck.detectURLs(text)` and `Deck.detectEmails(text)` (one match per line), `Deck.shouldStop()` and `Deck.checkInterrupt()` for long loops, `console`, `btoa` and `atob` (UTF-8), and `fetch()` when `permissions.network` is `true`.
+Available inside Deck: `Deck.detectURLs(text)` and `Deck.detectEmails(text)` (one match per line), `Deck.shouldStop()` and `Deck.checkInterrupt()` for long loops, `console`, and `btoa` and `atob` (UTF-8).
 
 Not available: `require`, `module.exports`, `exports`, `process`, `child_process`, `fs`, `eval`, the `Function` constructor, and an `async` `transform`.
+
+## Safety
+
+Plugins in this repository work offline. `scripts/safety.mjs` also rejects a script that:
+
+- uses `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `navigator`, timers, `Reflect`, `Proxy`, `WebAssembly`, workers, `globalThis` or other names for the global object, `this`, `with`, `debugger`, modules or Deck's internal functions
+- reaches `constructor`, `__proto__`, `caller`, `callee` or the `__define`/`__lookup` getter and setter methods, by property access, destructuring or as a string
+- hides text: a `\x`, `\u` or octal escape that spells a printable ASCII character, `\u` escapes in names, `String.fromCharCode` or `fromCodePoint` with a printable character code, an array of eight or more printable character codes, `atob` of a fixed string, or a base64-like string of 40 or more characters
+- contains a cryptocurrency address (Bitcoin, Ethereum-style, Litecoin, Tron, Dogecoin, XRP, Monero)
+- has a line longer than 200 characters
+- takes longer than one second on 256 KiB of line breaks, Windows line breaks, spaces, a single word, punctuation or mixed text
+
+URLs and email addresses in a script are listed in the check's summary for the reviewer.
 
 ## tests.json
 
@@ -63,19 +77,20 @@ Not available: `require`, `module.exports`, `exports`, `process`, `child_process
 ]
 ```
 
-At least one case. Each case loads the script in a fresh context, calls `transform(input)` and compares the result with `output`. Tests run outside Deck: `Deck.detectURLs`, `Deck.detectEmails` and `fetch()` are not available there, and plugins with network permission are not run.
+At least one case. Each case loads the script in a fresh context, calls `transform(input)` and compares the result with `output`. Tests run outside Deck, in a separate Node process without file system access: `Deck.detectURLs` and `Deck.detectEmails` are not available there.
 
 ## Checks
 
-`node scripts/check.mjs` (Node 24 or later) runs on every pull request and push. It fails when:
+`npm ci --ignore-scripts && node scripts/check.mjs` (Node 24 or later) runs on every pull request and push. It fails when:
 
 - the folder name is not a valid id, or is the id of a plugin built into Deck
 - the folder holds anything other than `manifest.json`, the main script and `tests.json`, or holds a folder or a symbolic link
 - `manifest.json` is over 64 KiB, another file is over 1 MiB, or a file is not UTF-8
 - a manifest field is missing, unknown or breaks its rule, or a name or description contains invisible or control characters
-- the script is not ASCII, does not compile, does not define `transform`, uses something listed under Not available, calls `fetch()` without network permission, or has network permission without calling `fetch()`
+- the script is not ASCII, does not compile, does not define `transform`, uses something listed under Not available, or breaks a rule under Safety
 - `transform` throws, runs longer than one second, or returns something other than a string
 - `tests.json` is missing or a case's output differs
+- a plugin that already exists on `main` changed without a higher `version`
 - the script, or the name shown in any language (its translation, or the English name when it has none), matches another plugin or a plugin built into Deck (scripts are compared with all whitespace removed; names after Unicode NFKC normalization, ignoring case and spacing)
 
 ## Adding a plugin
