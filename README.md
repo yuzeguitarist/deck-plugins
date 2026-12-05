@@ -1,0 +1,83 @@
+# Deck Plugins
+
+Script plugins for [Deck](https://github.com/yuzeguitarist/Deck), a clipboard manager for macOS. A script plugin turns the text of a clipboard item into new text.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `plugins/<id>/manifest.json` | Name, description, author, version, icon and permissions |
+| `plugins/<id>/index.js` | The script (the file named by `main`) |
+| `plugins/<id>/tests.json` | Inputs and the outputs the script must return |
+| `scripts/check.mjs` | Checks every plugin and runs its tests |
+
+The folder name is the plugin id: 3 to 64 lowercase letters, digits and single hyphens. Deck installs a plugin into `~/.deck/scripts/<id>/`.
+
+## manifest.json
+
+```json
+{
+  "name": "Trim Trailing Newlines",
+  "description": "Removes the line breaks at the end of the text",
+  "author": "Deck",
+  "version": "1.0.0",
+  "main": "index.js",
+  "icon": "text.alignright",
+  "localizations": {
+    "zh-Hans": {
+      "name": "去除末尾换行",
+      "description": "删除文本末尾的换行符，中间的换行保留"
+    }
+  }
+}
+```
+
+| Field | Required | Rule |
+|---|---|---|
+| `name` | yes | English, printable ASCII, up to 40 characters |
+| `description` | yes | English, printable ASCII, up to 160 characters |
+| `author` | yes | Printable ASCII, up to 40 characters |
+| `version` | yes | `major.minor.patch` |
+| `main` | yes | A `.js` file in the plugin folder |
+| `icon` | yes | An SF Symbol name |
+| `permissions.network` | no | `true` lets the script call `fetch()` |
+| `localizations` | no | Name and description in another language; the only locale is `zh-Hans` |
+
+## The script
+
+The script defines a global `transform(input)` that takes the item's text and returns a string synchronously. Scripts are ASCII only: other characters are written as `\u` escapes.
+
+Available inside Deck: `Deck.detectURLs(text)` and `Deck.detectEmails(text)` (one match per line), `Deck.shouldStop()` and `Deck.checkInterrupt()` for long loops, `console`, `btoa` and `atob` (UTF-8), and `fetch()` when `permissions.network` is `true`.
+
+Not available: `require`, `module.exports`, `exports`, `process`, `child_process`, `fs`, `eval`, the `Function` constructor, and an `async` `transform`.
+
+## tests.json
+
+```json
+[
+  { "input": "hello\n", "output": "hello" }
+]
+```
+
+At least one case. Each case loads the script in a fresh context, calls `transform(input)` and compares the result with `output`. Tests run outside Deck: `Deck.detectURLs`, `Deck.detectEmails` and `fetch()` are not available there, and plugins with network permission are not run.
+
+## Checks
+
+`node scripts/check.mjs` (Node 24 or later) runs on every pull request and push. It fails when:
+
+- the folder name is not a valid id, or is the id of a plugin built into Deck
+- the folder holds anything other than `manifest.json`, the main script and `tests.json`, or holds a folder or a symbolic link
+- `manifest.json` is over 64 KiB, another file is over 1 MiB, or a file is not UTF-8
+- a manifest field is missing, unknown or breaks its rule
+- the script is not ASCII, does not compile, does not define `transform`, uses something listed under Not available, calls `fetch()` without network permission, or has network permission without calling `fetch()`
+- `transform` throws, runs longer than one second, or returns something other than a string
+- `tests.json` is missing or a case's output differs
+- the script, the name or the Chinese name matches another plugin or a plugin built into Deck (scripts are compared with all whitespace removed)
+
+## Adding a plugin
+
+Open a pull request that adds `plugins/<id>/`.
+
+## License
+
+[MIT](LICENSE)

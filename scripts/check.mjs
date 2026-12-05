@@ -1,0 +1,387 @@
+// Checks every plugin under plugins/ against the rules Deck applies when it installs a plugin
+// and the rules of this repository, then runs each plugin's tests.
+// Usage: node scripts/check.mjs
+import { createHash } from "node:crypto";
+import { lstatSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const pluginsDir = join(root, "plugins");
+
+const MAX_MANIFEST_BYTES = 64 * 1024;
+const MAX_FILE_BYTES = 1024 * 1024;
+const RUN_TIMEOUT_MS = 1000;
+const SMOKE_INPUT = "Deck preflight smoke test";
+const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
+const MAIN_PATTERN = /^[A-Za-z0-9_-]+\.js$/;
+const ICON_PATTERN = /^[a-z0-9]+(?:\.[a-z0-9]+)*$/;
+const PRINTABLE_ASCII = /^[\x20-\x7E]+$/;
+const MANIFEST_KEYS = new Set(["name", "description", "author", "version", "main", "icon", "permissions", "localizations"]);
+const LOCALES = new Set(["zh-Hans"]);
+const LIMITS = { name: 40, description: 160, author: 40 };
+
+// Plugins that ship inside Deck (Deck/Services/Plugins/ScriptPluginService.swift).
+// sha256 is taken over the script with all whitespace removed, as scriptHash() does below.
+const BUILT_IN = [
+  { id: "word-count", name: "Word Count", zhName: "字数统计" },
+  { id: "remove-emoji", name: "Remove Emoji", zhName: "去除表情符号", sha256: "822af1c0d45e0b1049bec3fc1250a2794ebb845dddb6accfb1296973f66a033e" },
+  { id: "strip-markdown", name: "Strip Markdown", zhName: "去除 Markdown 格式", sha256: "06420f845cdf39ba3c6c59bb979b732d1c524c77413a8e18d86bf999b92923a3" },
+  { id: "remove-empty-lines", name: "Remove Empty Lines", zhName: "去空行", sha256: "f8329f7fa2bf7ec58cde3b2e7b950b3b0f0157b1df2f247c81621005b390d6fb" },
+  { id: "extract-urls", name: "Extract URLs", zhName: "提取 URL", sha256: "d257942db95ec6a35587946b028583dd4bfa26063c221fe298a71080290783b3" },
+  { id: "extract-emails", name: "Extract Emails", zhName: "提取邮箱", sha256: "0d64202e27d1a49f49b03af0f502a4899dce3ced23c6fbb562ca8967aef9d4ec" },
+  { id: "line-number", name: "Line Number Prefix", zhName: "行号前缀", sha256: "73efa71457830390fcd1ab61f1321761599cbfd9ae0261134b6d3b3a5b9b2741" },
+];
+
+// The same patterns Deck rejects (ScriptPluginDiagnosticsService.javaScriptRuleDiagnostics).
+const FORBIDDEN = [
+  [/\brequire\s*\(/, "require() is not available in Deck"],
+  [/\bmodule\.exports\b/, "module.exports is not available in Deck"],
+  [/\bexports\./, "exports.* is not available in Deck"],
+  [/\bprocess\./, "process.* is not available in Deck"],
+  [/\bchild_process\b/, "Plugins cannot run child processes"],
+  [/\bfs\./, "Plugins cannot access the file system"],
+  [/\beval\s*\(/, "eval() is not allowed"],
+  [/\bnew\s+Function\s*\(/, "The Function constructor is not allowed"],
+  [/\basync\s+function\s+transform\s*\(/, "transform(input) must return a string synchronously, so it cannot be async"],
+];
+const TRANSFORM_PATTERNS = [/\bfunction\s+transform\s*\(/, /\btransform\s*:\s*function\s*\(/, /\btransform\s*=\s*\(/];
+const FETCH_PATTERN = /\bfetch\s*\(/;
+
+const errors = [];
+let testCount = 0;
+
+function fail(path, message, position) {
+  const where = position ? `${path}:${position.line}:${position.column}` : path;
+  errors.push(`${where}: ${message}`);
+}
+
+function positionOf(text, index) {
+  const before = text.slice(0, index).split("\n");
+  return { line: before.length, column: before[before.length - 1].length + 1 };
+}
+
+function decodeUtf8(path, bytes) {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    fail(path, "Not UTF-8 text");
+    return null;
+  }
+}
+
+function parseJson(path, text) {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    fail(path, `Not valid JSON: ${error.message}`);
+    return undefined;
+  }
+}
+
+function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function scriptHash(source) {
+  return createHash("sha256").update(source.replace(/\s+/g, "")).digest("hex");
+}
+
+function checkText(path, field, value, limit, englishOnly) {
+  if (typeof value !== "string" || value.trim() === "") {
+    fail(path, `${field} must be a non-empty string`);
+    return;
+  }
+  if (value !== value.trim()) fail(path, `${field} has spaces at the start or end`);
+  if ([...value].length > limit) fail(path, `${field} is longer than ${limit} characters`);
+  if (englishOnly && !PRINTABLE_ASCII.test(value)) {
+    fail(path, `${field} must be English (printable ASCII); put other languages under localizations`);
+  }
+}
+
+function checkManifest(path, manifest) {
+  if (!isPlainObject(manifest)) {
+    fail(path, "manifest.json must be a JSON object");
+    return null;
+  }
+  for (const key of Object.keys(manifest)) {
+    if (!MANIFEST_KEYS.has(key)) fail(path, `Unknown field "${key}"`);
+  }
+  for (const field of ["name", "description", "author"]) {
+    checkText(path, field, manifest[field], LIMITS[field], true);
+  }
+  if (typeof manifest.version !== "string" || !VERSION_PATTERN.test(manifest.version)) {
+    fail(path, "version must look like 1.0.0");
+  }
+  if (typeof manifest.main !== "string" || !MAIN_PATTERN.test(manifest.main)) {
+    fail(path, "main must be a .js file name in the plugin folder, such as index.js");
+  }
+  if (typeof manifest.icon !== "string" || !ICON_PATTERN.test(manifest.icon)) {
+    fail(path, "icon must be an SF Symbol name, such as text.alignright");
+  }
+  if (manifest.permissions !== undefined) {
+    const permissions = manifest.permissions;
+    if (!isPlainObject(permissions) || Object.keys(permissions).some((key) => key !== "network")) {
+      fail(path, 'permissions may only contain "network"');
+    } else if (permissions.network !== undefined && typeof permissions.network !== "boolean") {
+      fail(path, "permissions.network must be true or false");
+    }
+  }
+  if (manifest.localizations !== undefined) {
+    if (!isPlainObject(manifest.localizations)) {
+      fail(path, "localizations must be an object");
+    } else {
+      for (const [locale, entry] of Object.entries(manifest.localizations)) {
+        if (!LOCALES.has(locale)) {
+          fail(path, `localizations.${locale} is not supported; the only locale is ${[...LOCALES].join(", ")}`);
+          continue;
+        }
+        if (!isPlainObject(entry) || Object.keys(entry).some((key) => key !== "name" && key !== "description")) {
+          fail(path, `localizations.${locale} must contain exactly name and description`);
+          continue;
+        }
+        checkText(path, `localizations.${locale}.name`, entry.name, LIMITS.name, false);
+        checkText(path, `localizations.${locale}.description`, entry.description, LIMITS.description, false);
+      }
+    }
+  }
+  return manifest;
+}
+
+function checkScriptText(path, source, requiresNetwork) {
+  const nonAscii = source.search(/[^\x00-\x7F]/);
+  if (nonAscii !== -1) {
+    fail(path, "Scripts are ASCII only: write comments in English and other characters as \\u escapes", positionOf(source, nonAscii));
+  }
+  for (const [pattern, message] of FORBIDDEN) {
+    const match = pattern.exec(source);
+    if (match) fail(path, message, positionOf(source, match.index));
+  }
+  if (!TRANSFORM_PATTERNS.some((pattern) => pattern.test(source))) {
+    fail(path, "The script must define a global transform(input) function");
+  }
+  const fetchMatch = FETCH_PATTERN.exec(source);
+  if (fetchMatch && !requiresNetwork) {
+    fail(path, "The script calls fetch() but manifest.permissions.network is not true", positionOf(source, fetchMatch.index));
+  }
+  if (!fetchMatch && requiresNetwork) {
+    fail(path, "manifest.permissions.network is true but the script never calls fetch()");
+  }
+  try {
+    new vm.Script(source, { filename: path });
+  } catch (error) {
+    const line = /:(\d+)\s*$/m.exec(String(error.stack).split("\n")[0]);
+    fail(path, `Syntax error: ${error.message}`, line ? { line: Number(line[1]), column: 1 } : undefined);
+    return false;
+  }
+  return true;
+}
+
+// Everything a plugin can reach is created inside the context, so plugin code never holds an
+// object from this process. btoa and atob behave like Deck's: UTF-8 in, UTF-8 out.
+const RUNTIME = `
+(function (hostBtoa, hostAtob) {
+  return {
+    Deck: {
+      shouldStop: function () { return false; },
+      checkInterrupt: function () {},
+      detectURLs: function () { throw new Error("Deck.detectURLs only works inside Deck, so tests cannot call it"); },
+      detectEmails: function () { throw new Error("Deck.detectEmails only works inside Deck, so tests cannot call it"); }
+    },
+    console: { log: function () {}, warn: function () {}, error: function () {} },
+    btoa: function btoa(text) { return hostBtoa(String(text)); },
+    atob: function atob(text) { return hostAtob(String(text)); },
+    fetch: function fetch() { throw new Error("fetch() is not available in tests"); }
+  };
+})`;
+
+function hostBtoa(text) {
+  return Buffer.from(text, "utf8").toString("base64");
+}
+
+function hostAtob(text) {
+  if (text.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(text)) return "";
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.from(text, "base64"));
+  } catch {
+    return "";
+  }
+}
+
+// Loads the script in a fresh context and calls transform(input) once, as Deck does for each run:
+// the source is wrapped in a function that receives Deck's globals and hands back transform.
+function runTransform(path, source, input) {
+  const context = vm.createContext({});
+  context.__deps = vm.runInContext(RUNTIME, context)(hostBtoa, hostAtob);
+  context.__input = input;
+  context.__factory = vm.runInContext(
+    `(function (Deck, console, btoa, atob, fetch) {\n${source}\n; return (typeof transform === 'function') ? transform : undefined;\n})`,
+    context,
+    { filename: path, lineOffset: -1 },
+  );
+  const transform = vm.runInContext(
+    "__factory(__deps.Deck, __deps.console, __deps.btoa, __deps.atob, __deps.fetch)",
+    context,
+    { timeout: RUN_TIMEOUT_MS },
+  );
+  if (typeof transform !== "function") throw new Error("transform is not defined as a function");
+  context.__transform = transform;
+  const result = vm.runInContext("__transform(__input)", context, { timeout: RUN_TIMEOUT_MS });
+  if (result !== null && typeof result === "object" && typeof result.then === "function") {
+    throw new Error("transform(input) returned a Promise; it must return a string synchronously");
+  }
+  if (typeof result !== "string") {
+    throw new Error(`transform(input) must return a string, got ${result === null ? "null" : typeof result}`);
+  }
+  return result;
+}
+
+function runTests(dir, mainPath, source) {
+  try {
+    runTransform(mainPath, source, SMOKE_INPUT);
+  } catch (error) {
+    fail(mainPath, `Smoke run failed: ${error.message}`);
+    return;
+  }
+  const testsPath = `${dir}/tests.json`;
+  let bytes;
+  try {
+    bytes = readFileSync(join(root, testsPath));
+  } catch {
+    fail(testsPath, "Missing: add at least one test case");
+    return;
+  }
+  const text = decodeUtf8(testsPath, bytes);
+  const cases = text === null ? undefined : parseJson(testsPath, text);
+  if (cases === undefined) return;
+  if (!Array.isArray(cases) || cases.length === 0) {
+    fail(testsPath, 'Must be a non-empty array of { "input": "...", "output": "..." }');
+    return;
+  }
+  cases.forEach((testCase, index) => {
+    const label = `${testsPath} case ${index + 1}`;
+    if (!isPlainObject(testCase) || typeof testCase.input !== "string" || typeof testCase.output !== "string" ||
+        Object.keys(testCase).some((key) => key !== "input" && key !== "output")) {
+      fail(label, 'Must be { "input": "...", "output": "..." }');
+      return;
+    }
+    testCount += 1;
+    let actual;
+    try {
+      actual = runTransform(mainPath, source, testCase.input);
+    } catch (error) {
+      fail(label, error.message);
+      return;
+    }
+    if (actual !== testCase.output) {
+      fail(label, `Expected ${JSON.stringify(testCase.output)}, got ${JSON.stringify(actual)}`);
+    }
+  });
+}
+
+function checkPlugin(id) {
+  const dir = `plugins/${id}`;
+  if (!ID_PATTERN.test(id) || id.length < 3 || id.length > 64) {
+    fail(dir, "The folder name is the plugin id: 3 to 64 lowercase letters, digits and single hyphens, such as trim-trailing-newlines");
+  }
+
+  const files = new Map();
+  for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+    if (entry.name === ".DS_Store") continue;
+    const path = `${dir}/${entry.name}`;
+    const stats = lstatSync(join(root, path));
+    if (stats.isSymbolicLink()) {
+      fail(path, "Symbolic links are not allowed");
+    } else if (stats.isDirectory()) {
+      fail(path, "A plugin is one flat folder: no folders inside it");
+    } else if (stats.size > (entry.name === "manifest.json" ? MAX_MANIFEST_BYTES : MAX_FILE_BYTES)) {
+      fail(path, `Larger than ${entry.name === "manifest.json" ? "64 KiB" : "1 MiB"}`);
+    } else {
+      files.set(entry.name, readFileSync(join(root, path)));
+    }
+  }
+
+  const manifestPath = `${dir}/manifest.json`;
+  if (!files.has("manifest.json")) {
+    fail(manifestPath, "Missing");
+    return null;
+  }
+  const manifestText = decodeUtf8(manifestPath, files.get("manifest.json"));
+  const manifestValue = manifestText === null ? undefined : parseJson(manifestPath, manifestText);
+  const manifest = manifestValue === undefined ? null : checkManifest(manifestPath, manifestValue);
+  if (!manifest || typeof manifest.main !== "string" || !MAIN_PATTERN.test(manifest.main)) return null;
+
+  for (const name of files.keys()) {
+    if (name !== "manifest.json" && name !== "tests.json" && name !== manifest.main) {
+      fail(`${dir}/${name}`, `Unexpected file: a plugin holds manifest.json, ${manifest.main} and tests.json`);
+    }
+  }
+
+  const mainPath = `${dir}/${manifest.main}`;
+  if (!files.has(manifest.main)) {
+    fail(mainPath, "The main script named in manifest.json is missing");
+    return null;
+  }
+  const source = decodeUtf8(mainPath, files.get(manifest.main));
+  if (source === null) return null;
+
+  const requiresNetwork = manifest.permissions?.network === true;
+  const compiles = checkScriptText(mainPath, source, requiresNetwork);
+  // Like Deck's preflight, plugins that call fetch() are not run.
+  if (compiles && !requiresNetwork) runTests(dir, mainPath, source);
+
+  return {
+    id,
+    dir,
+    name: typeof manifest.name === "string" ? manifest.name : "",
+    zhName: manifest.localizations?.["zh-Hans"]?.name ?? "",
+    sha256: scriptHash(source),
+  };
+}
+
+function checkDuplicates(plugins) {
+  const seen = { name: new Map(), zhName: new Map(), sha256: new Map() };
+  for (const builtIn of BUILT_IN) {
+    seen.name.set(builtIn.name.toLowerCase(), `${builtIn.id} (built into Deck)`);
+    seen.zhName.set(builtIn.zhName.toLowerCase(), `${builtIn.id} (built into Deck)`);
+    if (builtIn.sha256) seen.sha256.set(builtIn.sha256, `${builtIn.id} (built into Deck)`);
+  }
+  const builtInIds = new Set(BUILT_IN.map((builtIn) => builtIn.id));
+  for (const plugin of plugins) {
+    if (builtInIds.has(plugin.id)) {
+      fail(plugin.dir, `"${plugin.id}" is the id of a plugin built into Deck; installing it would replace that plugin`);
+    }
+    const checks = [
+      ["sha256", plugin.sha256, "Same script as"],
+      ["name", plugin.name.toLowerCase(), "Same name as"],
+      ["zhName", plugin.zhName.toLowerCase(), "Same Chinese name as"],
+    ];
+    for (const [key, value, message] of checks) {
+      if (!value) continue;
+      const owner = seen[key].get(value);
+      if (owner) fail(plugin.dir, `${message} ${owner}`);
+      else seen[key].set(value, plugin.id);
+    }
+  }
+}
+
+const plugins = [];
+for (const entry of readdirSync(pluginsDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+  if (entry.name === ".DS_Store") continue;
+  if (!entry.isDirectory() || entry.isSymbolicLink()) {
+    fail(`plugins/${entry.name}`, "Only plugin folders belong in plugins/");
+    continue;
+  }
+  const plugin = checkPlugin(entry.name);
+  if (plugin) plugins.push(plugin);
+}
+checkDuplicates(plugins);
+
+if (errors.length > 0) {
+  console.error(errors.join("\n"));
+  console.error(`\n${errors.length} problem${errors.length === 1 ? "" : "s"} found`);
+  process.exit(1);
+}
+console.log(`${plugins.length} plugins checked, ${testCount} tests passed`);

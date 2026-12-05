@@ -1,0 +1,9 @@
+[
+  { "input": "hello\n", "output": "hello" },
+  { "input": "hello\r\n\r\n\n", "output": "hello" },
+  { "input": "line one\nline two\n", "output": "line one\nline two" },
+  { "input": "  spaces stay  \n", "output": "  spaces stay  " },
+  { "input": "no line break", "output": "no line break" },
+  { "input": "\n\n", "output": "" },
+  { "input": "", "output": "" }
+]

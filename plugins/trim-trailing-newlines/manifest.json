@@ -1,0 +1,14 @@
+{
+  "name": "Trim Trailing Newlines",
+  "description": "Removes the line breaks at the end of the text",
+  "author": "Deck",
+  "version": "1.0.0",
+  "main": "index.js",
+  "icon": "text.alignright",
+  "localizations": {
+    "zh-Hans": {
+      "name": "去除末尾换行",
+      "description": "删除文本末尾的换行符，中间的换行保留"
+    }
+  }
+}

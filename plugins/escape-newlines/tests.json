@@ -1,0 +1,7 @@
+[
+  { "input": "a\nb", "output": "a\\nb" },
+  { "input": "a\r\nb\rc", "output": "a\\nb\\nc" },
+  { "input": "end\n", "output": "end\\n" },
+  { "input": "one line", "output": "one line" },
+  { "input": "", "output": "" }
+]
