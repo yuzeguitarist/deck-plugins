@@ -21,6 +21,7 @@ const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 const MAIN_PATTERN = /^[A-Za-z0-9_-]+\.js$/;
 const ICON_PATTERN = /^[a-z0-9]+(?:\.[a-z0-9]+)*$/;
 const PRINTABLE_ASCII = /^[\x20-\x7E]+$/;
+const INVISIBLE = /[\p{Cc}\p{Cf}]/u;
 const MANIFEST_KEYS = new Set(["name", "description", "author", "version", "main", "icon", "permissions", "localizations"]);
 // The languages Deck itself is localized into, besides English (Deck/Resources/Localizable.xcstrings).
 const LOCALES = ["zh-Hans", "zh-Hant", "ja", "ko", "de", "fr"];
@@ -100,6 +101,7 @@ function checkText(path, field, value, limit, englishOnly) {
   }
   if (value !== value.trim()) fail(path, `${field} has spaces at the start or end`);
   if ([...value].length > limit) fail(path, `${field} is longer than ${limit} characters`);
+  if (INVISIBLE.test(value)) fail(path, `${field} contains invisible or control characters`);
   if (englishOnly && !PRINTABLE_ASCII.test(value)) {
     fail(path, `${field} must be English (printable ASCII); put other languages under localizations`);
   }
@@ -408,13 +410,29 @@ function checkPlugin(id) {
   };
 }
 
+// Names are compared the way a reader would see them: Unicode-normalized, ignoring case and spacing.
+function nameKey(name) {
+  return name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+// The name each language shows: its own translation, or the English name when it has none.
+function shownNames(names) {
+  return ["en", ...LOCALES].map((locale) => [locale, names[locale] ?? names.en]).filter(([, name]) => name);
+}
+
 function checkDuplicates(plugins) {
   const scripts = new Map();
-  const names = new Map(["en", ...LOCALES].map((locale) => [locale, new Map()]));
+  const shown = new Map(["en", ...LOCALES].map((locale) => [locale, new Map()]));
+  const register = (owner, names) => {
+    for (const [locale, name] of shownNames(names)) {
+      const key = nameKey(name);
+      if (!shown.get(locale).has(key)) shown.get(locale).set(key, owner);
+    }
+  };
   for (const builtIn of BUILT_IN) {
     const owner = `${builtIn.id} (built into Deck)`;
     if (builtIn.sha256) scripts.set(builtIn.sha256, owner);
-    for (const [locale, name] of Object.entries(builtIn.names)) names.get(locale).set(name.toLowerCase(), owner);
+    register(owner, builtIn.names);
   }
   const builtInIds = new Set(BUILT_IN.map((builtIn) => builtIn.id));
   for (const plugin of plugins) {
@@ -424,12 +442,13 @@ function checkDuplicates(plugins) {
     const sameScript = scripts.get(plugin.sha256);
     if (sameScript) fail(plugin.dir, `Same script as ${sameScript}`);
     else scripts.set(plugin.sha256, plugin.id);
-    for (const [locale, name] of Object.entries(plugin.names)) {
-      const seen = names.get(locale);
-      const owner = seen.get(name.toLowerCase());
-      if (owner) fail(plugin.dir, `Same ${locale} name as ${owner}`);
-      else seen.set(name.toLowerCase(), plugin.id);
+    const clashes = new Map();
+    for (const [locale, name] of shownNames(plugin.names)) {
+      const owner = shown.get(locale).get(nameKey(name));
+      if (owner) clashes.set(owner, [...(clashes.get(owner) ?? []), locale]);
     }
+    for (const [owner, locales] of clashes) fail(plugin.dir, `Same name as ${owner} in ${locales.join(", ")}`);
+    register(plugin.id, plugin.names);
   }
 }
 

@@ -72,11 +72,11 @@ At least one case. Each case loads the script in a fresh context, calls `transfo
 - the folder name is not a valid id, or is the id of a plugin built into Deck
 - the folder holds anything other than `manifest.json`, the main script and `tests.json`, or holds a folder or a symbolic link
 - `manifest.json` is over 64 KiB, another file is over 1 MiB, or a file is not UTF-8
-- a manifest field is missing, unknown or breaks its rule
+- a manifest field is missing, unknown or breaks its rule, or a name or description contains invisible or control characters
 - the script is not ASCII, does not compile, does not define `transform`, uses something listed under Not available, calls `fetch()` without network permission, or has network permission without calling `fetch()`
 - `transform` throws, runs longer than one second, or returns something other than a string
 - `tests.json` is missing or a case's output differs
-- the script, or the name in any language, matches another plugin or a plugin built into Deck (scripts are compared with all whitespace removed, names ignoring case)
+- the script, or the name shown in any language (its translation, or the English name when it has none), matches another plugin or a plugin built into Deck (scripts are compared with all whitespace removed; names after Unicode NFKC normalization, ignoring case and spacing)
 
 ## Adding a plugin
 
