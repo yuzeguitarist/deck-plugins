@@ -1,0 +1,21 @@
+README.md
+  s_16ac235c8e4f01::t_21e38b5f23cbe4 75,79
+scripts/check.mjs
+  s_16ac235c8e4f01::t_b80b210ea4b57c 24,104,413-422,425-431,435,445-448,450-451
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "27a313ee08f8d818d5346b143aabf8b5a0c86864",
+  "prompts": {},
+  "sessions": {
+    "s_16ac235c8e4f01": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87bce41c-edf1-41d5-b728-ccb9682d1d4a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Yuze Pan <145409865+yuzeguitarist@users.noreply.github.com>"
+    }
+  }
+}
