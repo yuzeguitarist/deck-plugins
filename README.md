@@ -84,7 +84,7 @@ At least one case. Each case loads the script in a fresh context, calls `transfo
 
 `npm ci --ignore-scripts && node scripts/check.mjs` (Node 24 or later) runs on every pull request and push. It fails when:
 
-- the folder name is not a valid id, or is the id of a plugin built into Deck
+- the folder name is not a valid id, is `publish` (a page on the website), or is the id of a plugin built into Deck
 - the folder holds anything other than `manifest.json`, the main script and `tests.json`, or holds a folder or a symbolic link
 - `manifest.json` is over 64 KiB, another file is over 1 MiB, or a file is not UTF-8
 - a manifest field is missing, unknown or breaks its rule, or a name or description contains invisible or control characters

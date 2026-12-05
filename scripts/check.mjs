@@ -38,6 +38,8 @@ const ADDRESS_INPUTS = [
 ];
 const BASE_SHA = process.env.BASE_SHA || "";
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// deckclip.app/plugins/<id> lists each plugin; these paths belong to other pages there.
+const RESERVED_IDS = new Set(["publish"]);
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 const MAIN_PATTERN = /^[A-Za-z0-9_-]+\.js$/;
 const ICON_PATTERN = /^[a-z0-9]+(?:\.[a-z0-9]+)*$/;
@@ -400,6 +402,7 @@ function checkPlugin(id) {
   if (!ID_PATTERN.test(id) || id.length < 3 || id.length > 64) {
     fail(dir, "The folder name is the plugin id: 3 to 64 lowercase letters, digits and single hyphens, such as trim-trailing-newlines");
   }
+  if (RESERVED_IDS.has(id)) fail(dir, `"${id}" is reserved by the website`);
 
   const files = new Map();
   for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
