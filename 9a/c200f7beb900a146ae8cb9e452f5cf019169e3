@@ -1,0 +1,43 @@
+.gitignore
+  s_16ac235c8e4f01::t_5c329d98ce8c2e 1-2
+README.md
+  s_5ee2e6c173de72::t_46bc4ec4a5b166 1-83
+plugins/escape-newlines/index.js
+  s_5ee2e6c173de72::t_1ab2b449532d69 1-4
+plugins/escape-newlines/manifest.json
+  s_5ee2e6c173de72::t_b5881c5871dd17 1-14
+plugins/escape-newlines/tests.json
+  s_5ee2e6c173de72::t_a733226ab6dd03 1-7
+plugins/trim-trailing-newlines/index.js
+  s_5ee2e6c173de72::t_f2b60469d2cf6f 1-9
+plugins/trim-trailing-newlines/manifest.json
+  s_5ee2e6c173de72::t_f09d196185bb14 1-14
+plugins/trim-trailing-newlines/tests.json
+  s_5ee2e6c173de72::t_21299d83d55710 1-9
+scripts/check.mjs
+  s_16ac235c8e4f01::t_257c13a216fa50 1-387
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9ac200f7beb900a146ae8cb9e452f5cf019169e3",
+  "prompts": {},
+  "sessions": {
+    "s_16ac235c8e4f01": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87bce41c-edf1-41d5-b728-ccb9682d1d4a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Yuze Pan <145409865+yuzeguitarist@users.noreply.github.com>"
+    },
+    "s_5ee2e6c173de72": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "13999508-1add-49a7-a44c-12a9f05d55a1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Yuze Pan <145409865+yuzeguitarist@users.noreply.github.com>"
+    }
+  }
+}
