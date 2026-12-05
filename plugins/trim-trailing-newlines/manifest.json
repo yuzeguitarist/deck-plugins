@@ -9,6 +9,26 @@
     "zh-Hans": {
       "name": "去除末尾换行",
       "description": "删除文本末尾的换行符，中间的换行保留"
+    },
+    "zh-Hant": {
+      "name": "移除結尾換行",
+      "description": "刪除文字結尾的換行符號，中間的換行保留"
+    },
+    "ja": {
+      "name": "末尾の改行を削除",
+      "description": "テキスト末尾の改行を削除します。途中の改行は残ります"
+    },
+    "ko": {
+      "name": "끝 줄바꿈 제거",
+      "description": "텍스트 끝의 줄바꿈을 제거합니다. 중간의 줄바꿈은 유지됩니다"
+    },
+    "de": {
+      "name": "Zeilenumbrüche am Ende entfernen",
+      "description": "Entfernt die Zeilenumbrüche am Ende des Textes, Umbrüche im Text bleiben erhalten"
+    },
+    "fr": {
+      "name": "Supprimer les sauts de ligne finaux",
+      "description": "Supprime les sauts de ligne à la fin du texte et conserve ceux du milieu"
     }
   }
 }

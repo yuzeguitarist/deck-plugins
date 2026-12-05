@@ -9,6 +9,26 @@
     "zh-Hans": {
       "name": "换行转 \\n",
       "description": "把每个换行符替换成字面量 \\n，输出为单行文本"
+    },
+    "zh-Hant": {
+      "name": "換行轉 \\n",
+      "description": "將每個換行符號替換為字面值 \\n，輸出為單行文字"
+    },
+    "ja": {
+      "name": "改行を \\n に変換",
+      "description": "各改行を文字列 \\n に置き換え、1 行のテキストにします"
+    },
+    "ko": {
+      "name": "줄바꿈을 \\n으로 변환",
+      "description": "각 줄바꿈을 문자 그대로의 \\n으로 바꿔 한 줄 텍스트로 만듭니다"
+    },
+    "de": {
+      "name": "Zeilenumbrüche als \\n schreiben",
+      "description": "Ersetzt jeden Zeilenumbruch durch ein wörtliches \\n, sodass der Text in eine Zeile passt"
+    },
+    "fr": {
+      "name": "Échapper les sauts de ligne",
+      "description": "Remplace chaque saut de ligne par un \\n littéral pour obtenir une seule ligne"
     }
   }
 }

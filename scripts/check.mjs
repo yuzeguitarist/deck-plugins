@@ -22,19 +22,21 @@ const MAIN_PATTERN = /^[A-Za-z0-9_-]+\.js$/;
 const ICON_PATTERN = /^[a-z0-9]+(?:\.[a-z0-9]+)*$/;
 const PRINTABLE_ASCII = /^[\x20-\x7E]+$/;
 const MANIFEST_KEYS = new Set(["name", "description", "author", "version", "main", "icon", "permissions", "localizations"]);
-const LOCALES = new Set(["zh-Hans"]);
+// The languages Deck itself is localized into, besides English (Deck/Resources/Localizable.xcstrings).
+const LOCALES = ["zh-Hans", "zh-Hant", "ja", "ko", "de", "fr"];
 const LIMITS = { name: 40, description: 160, author: 40 };
 
-// Plugins that ship inside Deck (Deck/Services/Plugins/ScriptPluginService.swift).
-// sha256 is taken over the script with all whitespace removed, as scriptHash() does below.
+// Plugins that ship inside Deck (Deck/Services/Plugins/ScriptPluginService.swift), with their names in
+// every language Deck uses. sha256 is taken over the script with all whitespace removed, as scriptHash()
+// does below.
 const BUILT_IN = [
-  { id: "word-count", name: "Word Count", zhName: "字数统计" },
-  { id: "remove-emoji", name: "Remove Emoji", zhName: "去除表情符号", sha256: "822af1c0d45e0b1049bec3fc1250a2794ebb845dddb6accfb1296973f66a033e" },
-  { id: "strip-markdown", name: "Strip Markdown", zhName: "去除 Markdown 格式", sha256: "06420f845cdf39ba3c6c59bb979b732d1c524c77413a8e18d86bf999b92923a3" },
-  { id: "remove-empty-lines", name: "Remove Empty Lines", zhName: "去空行", sha256: "f8329f7fa2bf7ec58cde3b2e7b950b3b0f0157b1df2f247c81621005b390d6fb" },
-  { id: "extract-urls", name: "Extract URLs", zhName: "提取 URL", sha256: "d257942db95ec6a35587946b028583dd4bfa26063c221fe298a71080290783b3" },
-  { id: "extract-emails", name: "Extract Emails", zhName: "提取邮箱", sha256: "0d64202e27d1a49f49b03af0f502a4899dce3ced23c6fbb562ca8967aef9d4ec" },
-  { id: "line-number", name: "Line Number Prefix", zhName: "行号前缀", sha256: "73efa71457830390fcd1ab61f1321761599cbfd9ae0261134b6d3b3a5b9b2741" },
+  { id: "word-count", names: { en: "Word Count", "zh-Hans": "字数统计", "zh-Hant": "字數統計", ja: "文字数カウント", ko: "글자 수 통계", de: "Textstatistik", fr: "Statistiques du texte" } },
+  { id: "remove-emoji", sha256: "822af1c0d45e0b1049bec3fc1250a2794ebb845dddb6accfb1296973f66a033e", names: { en: "Remove Emoji", "zh-Hans": "去除表情符号", "zh-Hant": "移除表情符號", ja: "絵文字を削除", ko: "이모지 제거", de: "Emoji entfernen", fr: "Supprimer les emojis" } },
+  { id: "strip-markdown", sha256: "06420f845cdf39ba3c6c59bb979b732d1c524c77413a8e18d86bf999b92923a3", names: { en: "Strip Markdown", "zh-Hans": "去除 Markdown 格式", "zh-Hant": "移除 Markdown 格式", ja: "Markdown を除去", ko: "Markdown 제거", de: "Markdown entfernen", fr: "Supprimer le Markdown" } },
+  { id: "remove-empty-lines", sha256: "f8329f7fa2bf7ec58cde3b2e7b950b3b0f0157b1df2f247c81621005b390d6fb", names: { en: "Remove Empty Lines", "zh-Hans": "去空行", "zh-Hant": "移除空行", ja: "空行を削除", ko: "빈 줄 제거", de: "Leere Zeilen entfernen", fr: "Supprimer les lignes vides" } },
+  { id: "extract-urls", sha256: "d257942db95ec6a35587946b028583dd4bfa26063c221fe298a71080290783b3", names: { en: "Extract URLs", "zh-Hans": "提取 URL", "zh-Hant": "擷取 URL", ja: "URLを抽出", ko: "URL 추출", de: "URLs extrahieren", fr: "Extraire les URL" } },
+  { id: "extract-emails", sha256: "0d64202e27d1a49f49b03af0f502a4899dce3ced23c6fbb562ca8967aef9d4ec", names: { en: "Extract Emails", "zh-Hans": "提取邮箱", "zh-Hant": "擷取電子郵件", ja: "メールアドレスを抽出", ko: "이메일 추출", de: "E-Mails extrahieren", fr: "Extraire les e-mails" } },
+  { id: "line-number", sha256: "73efa71457830390fcd1ab61f1321761599cbfd9ae0261134b6d3b3a5b9b2741", names: { en: "Line Number Prefix", "zh-Hans": "行号前缀", "zh-Hant": "行號前綴", ja: "行番号プレフィックス", ko: "줄 번호 접두사", de: "Zeilennummern-Präfix", fr: "Préfixe de numéro de ligne" } },
 ];
 
 // The same patterns Deck rejects (ScriptPluginDiagnosticsService.javaScriptRuleDiagnostics).
@@ -136,8 +138,8 @@ function checkManifest(path, manifest) {
       fail(path, "localizations must be an object");
     } else {
       for (const [locale, entry] of Object.entries(manifest.localizations)) {
-        if (!LOCALES.has(locale)) {
-          fail(path, `localizations.${locale} is not supported; the only locale is ${[...LOCALES].join(", ")}`);
+        if (!LOCALES.includes(locale)) {
+          fail(path, `localizations.${locale} is not supported; the locales are ${LOCALES.join(", ")}`);
           continue;
         }
         if (!isPlainObject(entry) || Object.keys(entry).some((key) => key !== "name" && key !== "description")) {
@@ -398,34 +400,35 @@ function checkPlugin(id) {
   return {
     id,
     dir,
-    name: typeof manifest.name === "string" ? manifest.name : "",
-    zhName: manifest.localizations?.["zh-Hans"]?.name ?? "",
+    names: Object.fromEntries([
+      ["en", manifest.name],
+      ...LOCALES.map((locale) => [locale, manifest.localizations?.[locale]?.name]),
+    ].filter(([, name]) => typeof name === "string" && name !== "")),
     sha256: scriptHash(source),
   };
 }
 
 function checkDuplicates(plugins) {
-  const seen = { name: new Map(), zhName: new Map(), sha256: new Map() };
+  const scripts = new Map();
+  const names = new Map(["en", ...LOCALES].map((locale) => [locale, new Map()]));
   for (const builtIn of BUILT_IN) {
-    seen.name.set(builtIn.name.toLowerCase(), `${builtIn.id} (built into Deck)`);
-    seen.zhName.set(builtIn.zhName.toLowerCase(), `${builtIn.id} (built into Deck)`);
-    if (builtIn.sha256) seen.sha256.set(builtIn.sha256, `${builtIn.id} (built into Deck)`);
+    const owner = `${builtIn.id} (built into Deck)`;
+    if (builtIn.sha256) scripts.set(builtIn.sha256, owner);
+    for (const [locale, name] of Object.entries(builtIn.names)) names.get(locale).set(name.toLowerCase(), owner);
   }
   const builtInIds = new Set(BUILT_IN.map((builtIn) => builtIn.id));
   for (const plugin of plugins) {
     if (builtInIds.has(plugin.id)) {
       fail(plugin.dir, `"${plugin.id}" is the id of a plugin built into Deck; installing it would replace that plugin`);
     }
-    const checks = [
-      ["sha256", plugin.sha256, "Same script as"],
-      ["name", plugin.name.toLowerCase(), "Same name as"],
-      ["zhName", plugin.zhName.toLowerCase(), "Same Chinese name as"],
-    ];
-    for (const [key, value, message] of checks) {
-      if (!value) continue;
-      const owner = seen[key].get(value);
-      if (owner) fail(plugin.dir, `${message} ${owner}`);
-      else seen[key].set(value, plugin.id);
+    const sameScript = scripts.get(plugin.sha256);
+    if (sameScript) fail(plugin.dir, `Same script as ${sameScript}`);
+    else scripts.set(plugin.sha256, plugin.id);
+    for (const [locale, name] of Object.entries(plugin.names)) {
+      const seen = names.get(locale);
+      const owner = seen.get(name.toLowerCase());
+      if (owner) fail(plugin.dir, `Same ${locale} name as ${owner}`);
+      else seen.set(name.toLowerCase(), plugin.id);
     }
   }
 }

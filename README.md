@@ -27,6 +27,10 @@ The folder name is the plugin id: 3 to 64 lowercase letters, digits and single h
     "zh-Hans": {
       "name": "去除末尾换行",
       "description": "删除文本末尾的换行符，中间的换行保留"
+    },
+    "ja": {
+      "name": "末尾の改行を削除",
+      "description": "テキスト末尾の改行を削除します。途中の改行は残ります"
     }
   }
 }
@@ -41,7 +45,7 @@ The folder name is the plugin id: 3 to 64 lowercase letters, digits and single h
 | `main` | yes | A `.js` file in the plugin folder |
 | `icon` | yes | An SF Symbol name |
 | `permissions.network` | no | `true` lets the script call `fetch()` |
-| `localizations` | no | Name and description in another language; the only locale is `zh-Hans` |
+| `localizations` | no | Name and description in other languages Deck is localized into: `zh-Hans`, `zh-Hant`, `ja`, `ko`, `de`, `fr`. Each holds `name` (up to 40 characters) and `description` (up to 160). A missing language shows the English text |
 
 ## The script
 
@@ -72,7 +76,7 @@ At least one case. Each case loads the script in a fresh context, calls `transfo
 - the script is not ASCII, does not compile, does not define `transform`, uses something listed under Not available, calls `fetch()` without network permission, or has network permission without calling `fetch()`
 - `transform` throws, runs longer than one second, or returns something other than a string
 - `tests.json` is missing or a case's output differs
-- the script, the name or the Chinese name matches another plugin or a plugin built into Deck (scripts are compared with all whitespace removed)
+- the script, or the name in any language, matches another plugin or a plugin built into Deck (scripts are compared with all whitespace removed, names ignoring case)
 
 ## Adding a plugin
 
