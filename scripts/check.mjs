@@ -1,6 +1,7 @@
 // Checks every plugin under plugins/ against the rules Deck applies when it installs a plugin
 // and the rules of this repository, then runs each plugin's tests.
 // Usage: node scripts/check.mjs
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,6 +14,7 @@ const pluginsDir = join(root, "plugins");
 const MAX_MANIFEST_BYTES = 64 * 1024;
 const MAX_FILE_BYTES = 1024 * 1024;
 const RUN_TIMEOUT_MS = 1000;
+const PROCESS_TIMEOUT_MS = 30_000;
 const SMOKE_INPUT = "Deck preflight smoke test";
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
@@ -179,87 +181,132 @@ function checkScriptText(path, source, requiresNetwork) {
   return true;
 }
 
-// Everything a plugin can reach is created inside the context, so plugin code never holds an
-// object from this process. btoa and atob behave like Deck's: UTF-8 in, UTF-8 out.
-const RUNTIME = `
-(function (hostBtoa, hostAtob) {
-  return {
-    Deck: {
-      shouldStop: function () { return false; },
-      checkInterrupt: function () {},
-      detectURLs: function () { throw new Error("Deck.detectURLs only works inside Deck, so tests cannot call it"); },
-      detectEmails: function () { throw new Error("Deck.detectEmails only works inside Deck, so tests cannot call it"); }
-    },
-    console: { log: function () {}, warn: function () {}, error: function () {} },
-    btoa: function btoa(text) { return hostBtoa(String(text)); },
-    atob: function atob(text) { return hostAtob(String(text)); },
-    fetch: function fetch() { throw new Error("fetch() is not available in tests"); }
-  };
-})`;
+// Runs in a child process started with Node's permission model (no file system, no child
+// processes) and an empty environment. Reads { path, source, inputs, timeoutMs } on stdin and
+// writes one { output } or { error } per input on stdout. Each input loads the script in a fresh
+// context and calls transform(input) once, as Deck does for each run: the source is wrapped in a
+// function that receives Deck's globals and hands back transform.
+function childMain() {
+  const vm = require("node:vm");
 
-function hostBtoa(text) {
-  return Buffer.from(text, "utf8").toString("base64");
+  // Everything a plugin can reach is created inside the context, so plugin code never holds an
+  // object from this process. btoa and atob behave like Deck's: UTF-8 in, UTF-8 out.
+  const runtime = `
+  (function (hostBtoa, hostAtob) {
+    return {
+      Deck: {
+        shouldStop: function () { return false; },
+        checkInterrupt: function () {},
+        detectURLs: function () { throw new Error("Deck.detectURLs only works inside Deck, so tests cannot call it"); },
+        detectEmails: function () { throw new Error("Deck.detectEmails only works inside Deck, so tests cannot call it"); }
+      },
+      console: { log: function () {}, warn: function () {}, error: function () {} },
+      btoa: function btoa(text) { return hostBtoa(String(text)); },
+      atob: function atob(text) { return hostAtob(String(text)); },
+      fetch: function fetch() { throw new Error("fetch() is not available in tests"); }
+    };
+  })`;
+
+  function hostBtoa(text) {
+    return Buffer.from(text, "utf8").toString("base64");
+  }
+
+  function hostAtob(text) {
+    if (text.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(text)) return "";
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.from(text, "base64"));
+    } catch {
+      return "";
+    }
+  }
+
+  function runTransform(path, source, input, timeoutMs) {
+    const context = vm.createContext({});
+    context.__deps = vm.runInContext(runtime, context)(hostBtoa, hostAtob);
+    context.__input = input;
+    context.__factory = vm.runInContext(
+      "(function (Deck, console, btoa, atob, fetch) {\n" + source +
+        "\n; return (typeof transform === 'function') ? transform : undefined;\n})",
+      context,
+      { filename: path, lineOffset: -1 },
+    );
+    const transform = vm.runInContext(
+      "__factory(__deps.Deck, __deps.console, __deps.btoa, __deps.atob, __deps.fetch)",
+      context,
+      { timeout: timeoutMs },
+    );
+    if (typeof transform !== "function") throw new Error("transform is not defined as a function");
+    context.__transform = transform;
+    const result = vm.runInContext("__transform(__input)", context, { timeout: timeoutMs });
+    if (result !== null && typeof result === "object" && typeof result.then === "function") {
+      throw new Error("transform(input) returned a Promise; it must return a string synchronously");
+    }
+    if (typeof result !== "string") {
+      throw new Error("transform(input) must return a string, got " + (result === null ? "null" : typeof result));
+    }
+    return result;
+  }
+
+  function describe(error) {
+    try {
+      return error && typeof error.message === "string" ? error.message : String(error);
+    } catch {
+      return "transform threw a value that cannot be shown";
+    }
+  }
+
+  let data = "";
+  process.stdin.setEncoding("utf8");
+  process.stdin.on("data", (chunk) => { data += chunk; });
+  process.stdin.on("end", () => {
+    const { path, source, inputs, timeoutMs } = JSON.parse(data);
+    const results = inputs.map((input) => {
+      try {
+        return { output: runTransform(path, source, input, timeoutMs) };
+      } catch (error) {
+        return { error: describe(error) };
+      }
+    });
+    process.stdout.write(JSON.stringify(results));
+  });
 }
 
-function hostAtob(text) {
-  if (text.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(text)) return "";
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.from(text, "base64"));
-  } catch {
-    return "";
+function runInChild(path, source, inputs) {
+  const child = spawnSync(process.execPath, ["--permission", "-e", `(${childMain})()`], {
+    input: JSON.stringify({ path, source, inputs, timeoutMs: RUN_TIMEOUT_MS }),
+    env: {},
+    encoding: "utf8",
+    timeout: PROCESS_TIMEOUT_MS,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (child.error) {
+    throw new Error(child.error.code === "ETIMEDOUT"
+      ? `The run took longer than ${PROCESS_TIMEOUT_MS / 1000} seconds`
+      : child.error.message);
   }
+  if (child.status !== 0) {
+    const lastLine = child.stderr.trim().split("\n").pop();
+    throw new Error(`The run stopped: ${lastLine || `exit ${child.status ?? child.signal}`}`);
+  }
+  return JSON.parse(child.stdout);
 }
 
-// Loads the script in a fresh context and calls transform(input) once, as Deck does for each run:
-// the source is wrapped in a function that receives Deck's globals and hands back transform.
-function runTransform(path, source, input) {
-  const context = vm.createContext({});
-  context.__deps = vm.runInContext(RUNTIME, context)(hostBtoa, hostAtob);
-  context.__input = input;
-  context.__factory = vm.runInContext(
-    `(function (Deck, console, btoa, atob, fetch) {\n${source}\n; return (typeof transform === 'function') ? transform : undefined;\n})`,
-    context,
-    { filename: path, lineOffset: -1 },
-  );
-  const transform = vm.runInContext(
-    "__factory(__deps.Deck, __deps.console, __deps.btoa, __deps.atob, __deps.fetch)",
-    context,
-    { timeout: RUN_TIMEOUT_MS },
-  );
-  if (typeof transform !== "function") throw new Error("transform is not defined as a function");
-  context.__transform = transform;
-  const result = vm.runInContext("__transform(__input)", context, { timeout: RUN_TIMEOUT_MS });
-  if (result !== null && typeof result === "object" && typeof result.then === "function") {
-    throw new Error("transform(input) returned a Promise; it must return a string synchronously");
-  }
-  if (typeof result !== "string") {
-    throw new Error(`transform(input) must return a string, got ${result === null ? "null" : typeof result}`);
-  }
-  return result;
-}
-
-function runTests(dir, mainPath, source) {
-  try {
-    runTransform(mainPath, source, SMOKE_INPUT);
-  } catch (error) {
-    fail(mainPath, `Smoke run failed: ${error.message}`);
-    return;
-  }
-  const testsPath = `${dir}/tests.json`;
+function readTestCases(testsPath) {
   let bytes;
   try {
     bytes = readFileSync(join(root, testsPath));
   } catch {
     fail(testsPath, "Missing: add at least one test case");
-    return;
+    return [];
   }
   const text = decodeUtf8(testsPath, bytes);
   const cases = text === null ? undefined : parseJson(testsPath, text);
-  if (cases === undefined) return;
+  if (cases === undefined) return [];
   if (!Array.isArray(cases) || cases.length === 0) {
     fail(testsPath, 'Must be a non-empty array of { "input": "...", "output": "..." }');
-    return;
+    return [];
   }
+  const valid = [];
   cases.forEach((testCase, index) => {
     const label = `${testsPath} case ${index + 1}`;
     if (!isPlainObject(testCase) || typeof testCase.input !== "string" || typeof testCase.output !== "string" ||
@@ -267,16 +314,32 @@ function runTests(dir, mainPath, source) {
       fail(label, 'Must be { "input": "...", "output": "..." }');
       return;
     }
+    valid.push({ label, input: testCase.input, output: testCase.output });
+  });
+  return valid;
+}
+
+function runTests(dir, mainPath, source) {
+  const cases = readTestCases(`${dir}/tests.json`);
+  let results;
+  try {
+    results = runInChild(mainPath, source, [SMOKE_INPUT, ...cases.map((testCase) => testCase.input)]);
+  } catch (error) {
+    fail(mainPath, error.message);
+    return;
+  }
+  const [smoke, ...caseResults] = results;
+  if (smoke.error !== undefined) {
+    fail(mainPath, `Smoke run failed: ${smoke.error}`);
+    return;
+  }
+  cases.forEach((testCase, index) => {
+    const result = caseResults[index];
     testCount += 1;
-    let actual;
-    try {
-      actual = runTransform(mainPath, source, testCase.input);
-    } catch (error) {
-      fail(label, error.message);
-      return;
-    }
-    if (actual !== testCase.output) {
-      fail(label, `Expected ${JSON.stringify(testCase.output)}, got ${JSON.stringify(actual)}`);
+    if (result.error !== undefined) {
+      fail(testCase.label, result.error);
+    } else if (result.output !== testCase.output) {
+      fail(testCase.label, `Expected ${JSON.stringify(testCase.output)}, got ${JSON.stringify(result.output)}`);
     }
   });
 }
