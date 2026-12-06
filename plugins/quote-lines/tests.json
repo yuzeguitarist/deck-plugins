@@ -1,0 +1,9 @@
+[
+  { "input": "Hello\nWorld", "output": "> Hello\n> World" },
+  { "input": "a\n\nb", "output": "> a\n>\n> b" },
+  { "input": "line\n", "output": "> line\n" },
+  { "input": "a\r\nb\rc", "output": "> a\n> b\n> c" },
+  { "input": "> earlier", "output": "> > earlier" },
+  { "input": "你好\n世界", "output": "> 你好\n> 世界" },
+  { "input": "", "output": "" }
+]

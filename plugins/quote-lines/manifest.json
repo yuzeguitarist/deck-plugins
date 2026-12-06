@@ -1,0 +1,34 @@
+{
+  "name": "Quote Lines",
+  "description": "Adds > to the start of every line to quote the text in Markdown or email",
+  "author": "Deck",
+  "version": "1.0.0",
+  "main": "index.js",
+  "icon": "text.quote",
+  "localizations": {
+    "zh-Hans": {
+      "name": "转为引用格式",
+      "description": "在每行开头加上 >，用于 Markdown 或邮件引用"
+    },
+    "zh-Hant": {
+      "name": "轉為引用格式",
+      "description": "在每行開頭加上 >，用於 Markdown 或電子郵件引用"
+    },
+    "ja": {
+      "name": "引用形式にする",
+      "description": "各行の先頭に > を付けて、Markdown やメールの引用にします"
+    },
+    "ko": {
+      "name": "인용 형식으로 바꾸기",
+      "description": "각 줄 앞에 >를 붙여 Markdown이나 이메일 인용 형식으로 만듭니다"
+    },
+    "de": {
+      "name": "Als Zitat formatieren",
+      "description": "Setzt > an den Anfang jeder Zeile, um den Text in Markdown oder E-Mails zu zitieren"
+    },
+    "fr": {
+      "name": "Mettre en citation",
+      "description": "Ajoute > au début de chaque ligne pour citer le texte en Markdown ou dans un e-mail"
+    }
+  }
+}
