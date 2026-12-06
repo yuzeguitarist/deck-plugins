@@ -1,0 +1,34 @@
+{
+  "name": "Join Lines",
+  "description": "Joins all lines into one with single spaces and skips empty lines, adding no space between Chinese or Japanese characters",
+  "author": "Deck",
+  "version": "1.0.0",
+  "main": "index.js",
+  "icon": "arrow.triangle.merge",
+  "localizations": {
+    "zh-Hans": {
+      "name": "合并为一行",
+      "description": "将所有行合并为一行，以空格隔开并跳过空行，中文之间不加空格"
+    },
+    "zh-Hant": {
+      "name": "合併為一行",
+      "description": "將所有行合併為一行，以空格隔開並略過空行，中文之間不加空格"
+    },
+    "ja": {
+      "name": "1 行にまとめる",
+      "description": "すべての行をスペース区切りで 1 行にまとめ、空行は飛ばします。日本語や中国語の文字の間にはスペースを入れません"
+    },
+    "ko": {
+      "name": "한 줄로 합치기",
+      "description": "모든 줄을 공백 하나로 이어 한 줄로 합치고 빈 줄은 건너뜁니다. 한자와 가나는 공백 없이 잇습니다"
+    },
+    "de": {
+      "name": "Zeilen zusammenfügen",
+      "description": "Fügt alle Zeilen zu einer zusammen, getrennt durch ein Leerzeichen, ohne leere Zeilen und ohne Leerzeichen zwischen chinesischen oder japanischen Zeichen"
+    },
+    "fr": {
+      "name": "Joindre les lignes",
+      "description": "Réunit toutes les lignes en une seule, séparées par un espace, sans les lignes vides ni espace entre caractères chinois ou japonais"
+    }
+  }
+}

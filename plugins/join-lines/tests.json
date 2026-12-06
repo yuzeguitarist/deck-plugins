@@ -1,0 +1,10 @@
+[
+  { "input": "first line\nsecond line\nthird", "output": "first line second line third" },
+  { "input": "  a  \n\n \t \n  b", "output": "a b" },
+  { "input": "one\r\ntwo\rthree\n", "output": "one two three" },
+  { "input": "这是一段\n被折行的中文。\n日本語の\nテキスト", "output": "这是一段被折行的中文。日本語のテキスト" },
+  { "input": "我们使用\nDeck 管理剪贴板\nand more", "output": "我们使用 Deck 管理剪贴板 and more" },
+  { "input": "你好，\n世界！\nHello", "output": "你好，世界！Hello" },
+  { "input": "안녕하세요\n반갑습니다", "output": "안녕하세요 반갑습니다" },
+  { "input": "", "output": "" }
+]
