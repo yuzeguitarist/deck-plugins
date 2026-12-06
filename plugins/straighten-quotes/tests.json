@@ -1,0 +1,9 @@
+[
+  { "input": "“Hello,” she said.", "output": "\"Hello,\" she said." },
+  { "input": "It’s ‘fine’", "output": "It's 'fine'" },
+  { "input": "„Hallo“ und ‚hi‘", "output": "\"Hallo\" und 'hi'" },
+  { "input": "他说：“你好”", "output": "他说：\"你好\"" },
+  { "input": "«guillemets» 「括号」 5′ 6″", "output": "«guillemets» 「括号」 5′ 6″" },
+  { "input": "“a”\r\n‘b’\r", "output": "\"a\"\r\n'b'\r" },
+  { "input": "", "output": "" }
+]
