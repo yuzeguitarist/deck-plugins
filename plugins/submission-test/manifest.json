@@ -1,0 +1,8 @@
+{
+  "name": "Submission Test",
+  "description": "Tests the submission workflow and is never merged",
+  "author": "Deck",
+  "version": "1.0.0",
+  "main": "index.js",
+  "icon": "textformat"
+}
