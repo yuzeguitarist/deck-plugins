@@ -1,0 +1,10 @@
+[
+  { "input": "在Deck中使用AI", "output": "在 Deck 中使用 AI" },
+  { "input": "共3个文件，大小12MB", "output": "共 3 个文件，大小 12MB" },
+  { "input": "你好，world！（Deck）Deck。", "output": "你好，world！（Deck）Deck。" },
+  { "input": "已有 Deck 的空格", "output": "已有 Deck 的空格" },
+  { "input": "Deckを使う\nDeck을 사용", "output": "Deck を使う\nDeck을 사용" },
+  { "input": "中\r\nA\r文B\n", "output": "中\r\nA\r文 B\n" },
+  { "input": "café咖啡𠀀x", "output": "café 咖啡𠀀 x" },
+  { "input": "", "output": "" }
+]
