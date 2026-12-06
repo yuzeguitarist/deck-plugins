@@ -1,0 +1,10 @@
+[
+  { "input": "hello world", "output": "Hello World" },
+  { "input": "iPhone and macOS", "output": "IPhone And MacOS" },
+  { "input": "don't stop, rock-n-roll ‘quoted’ o’clock", "output": "Don't Stop, Rock-N-Roll ‘Quoted’ O’clock" },
+  { "input": "3rd place in the 1990's", "output": "3rd Place In The 1990's" },
+  { "input": "one\r\ntwo\rthree\n", "output": "One\r\nTwo\rThree\n" },
+  { "input": "élan über straße привет 你好 world", "output": "Élan Über Straße Привет 你好 World" },
+  { "input": "e\u0301cole e\u0301te\u0301", "output": "E\u0301cole E\u0301te\u0301" },
+  { "input": "", "output": "" }
+]
