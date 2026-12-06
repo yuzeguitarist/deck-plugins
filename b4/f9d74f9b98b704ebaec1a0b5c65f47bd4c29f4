@@ -1,0 +1,24 @@
+plugins/remove-invisible-characters/manifest.json
+  s_16ac235c8e4f01::t_7556469de06008 1-30,32-34
+  s_16ac235c8e4f01::t_dc4925ec142d8c 31
+plugins/remove-invisible-characters/index.js
+  s_16ac235c8e4f01::t_e17a8a3e0d5d3b 1-7
+plugins/remove-invisible-characters/tests.json
+  s_16ac235c8e4f01::t_2e03431f283064 1-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b4f9d74f9b98b704ebaec1a0b5c65f47bd4c29f4",
+  "prompts": {},
+  "sessions": {
+    "s_16ac235c8e4f01": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87bce41c-edf1-41d5-b728-ccb9682d1d4a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Yuze Pan <145409865+yuzeguitarist@users.noreply.github.com>"
+    }
+  }
+}

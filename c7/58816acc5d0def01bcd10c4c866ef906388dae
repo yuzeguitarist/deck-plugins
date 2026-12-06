@@ -1,0 +1,23 @@
+plugins/capitalize-words/manifest.json
+  s_16ac235c8e4f01::t_85d767fecca9b6 1-34
+plugins/capitalize-words/index.js
+  s_16ac235c8e4f01::t_07e33e86795686 1-9
+plugins/capitalize-words/tests.json
+  s_16ac235c8e4f01::t_2e68c4ada850f1 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c758816acc5d0def01bcd10c4c866ef906388dae",
+  "prompts": {},
+  "sessions": {
+    "s_16ac235c8e4f01": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87bce41c-edf1-41d5-b728-ccb9682d1d4a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Yuze Pan <145409865+yuzeguitarist@users.noreply.github.com>"
+    }
+  }
+}
