@@ -1,0 +1,10 @@
+[
+  { "input": "banana\nApple\ncherry", "output": "Apple\nbanana\ncherry" },
+  { "input": "b\nB\na\nA\n", "output": "a\nA\nb\nB\n" },
+  { "input": "pear\r\nfig\rapple", "output": "apple\nfig\npear" },
+  { "input": "zèbre\nÉcole\navion\nété", "output": "avion\nÉcole\nété\nzèbre" },
+  { "input": "苹果\nbanana\nApple", "output": "Apple\nbanana\n苹果" },
+  { "input": "item10\nitem2\nitem1", "output": "item1\nitem10\nitem2" },
+  { "input": "b\n\na\n", "output": "\na\nb\n" },
+  { "input": "", "output": "" }
+]
