@@ -1,0 +1,21 @@
+.github/workflows/submission.yml
+  s_16ac235c8e4f01::t_7f453558c50dea 7-8
+scripts/submission.mjs
+  s_16ac235c8e4f01::t_2a6e5ca477e99c 11-12,201-220,233,235-238,244,276
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "80837182f9c74446004ae32fab397886a7079d2e",
+  "prompts": {},
+  "sessions": {
+    "s_16ac235c8e4f01": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87bce41c-edf1-41d5-b728-ccb9682d1d4a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Yuze Pan <145409865+yuzeguitarist@users.noreply.github.com>"
+    }
+  }
+}
