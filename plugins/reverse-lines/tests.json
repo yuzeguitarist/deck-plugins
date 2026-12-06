@@ -1,0 +1,9 @@
+[
+  { "input": "one\ntwo\nthree", "output": "three\ntwo\none" },
+  { "input": "a\nb\nc\n", "output": "c\nb\na\n" },
+  { "input": "a\r\nb\rc", "output": "c\nb\na" },
+  { "input": "a\n\nb", "output": "b\n\na" },
+  { "input": "第一行\n第二行 😀", "output": "第二行 😀\n第一行" },
+  { "input": "only", "output": "only" },
+  { "input": "", "output": "" }
+]

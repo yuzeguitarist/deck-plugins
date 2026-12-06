@@ -1,0 +1,34 @@
+{
+  "name": "Reverse Lines",
+  "description": "Reverses the order of the lines so the last line comes first",
+  "author": "Deck",
+  "version": "1.0.0",
+  "main": "index.js",
+  "icon": "arrow.up.arrow.down",
+  "localizations": {
+    "zh-Hans": {
+      "name": "反转行顺序",
+      "description": "颠倒各行的先后顺序"
+    },
+    "zh-Hant": {
+      "name": "反轉行順序",
+      "description": "顛倒各行的先後順序"
+    },
+    "ja": {
+      "name": "行の順序を反転",
+      "description": "行の順序を逆にして、最後の行を先頭にします"
+    },
+    "ko": {
+      "name": "줄 순서 뒤집기",
+      "description": "줄 순서를 거꾸로 바꿔 마지막 줄이 맨 앞에 오게 합니다"
+    },
+    "de": {
+      "name": "Zeilenfolge umkehren",
+      "description": "Kehrt die Reihenfolge der Zeilen um, sodass die letzte Zeile zuerst steht"
+    },
+    "fr": {
+      "name": "Inverser l’ordre des lignes",
+      "description": "Inverse l’ordre des lignes pour que la dernière passe en premier"
+    }
+  }
+}
