@@ -1,0 +1,29 @@
+scripts/submission.mjs
+  s_16ac235c8e4f01::t_3c0ef5c0147ff2 1-262
+.github/ISSUE_TEMPLATE/submit-plugin.yml
+  s_16ac235c8e4f01::t_a7b2ee2da0e5e3 1-16
+.github/workflows/check.yml
+  s_16ac235c8e4f01::t_3a56f55c478bc3 31-42,45
+.github/workflows/release.yml
+  s_16ac235c8e4f01::t_b95448f73f9d98 1-51
+.github/workflows/submission.yml
+  s_16ac235c8e4f01::t_1eaee19e25315c 1-91
+README.md
+  s_16ac235c8e4f01::t_f98ced52b0ba90 99-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "876b3050d170a340bb508f13547037bf1b07a237",
+  "prompts": {},
+  "sessions": {
+    "s_16ac235c8e4f01": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87bce41c-edf1-41d5-b728-ccb9682d1d4a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Yuze Pan <145409865+yuzeguitarist@users.noreply.github.com>"
+    }
+  }
+}
