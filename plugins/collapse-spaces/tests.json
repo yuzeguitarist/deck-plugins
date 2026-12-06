@@ -1,0 +1,9 @@
+[
+  { "input": "a  b\t\tc", "output": "a b c" },
+  { "input": "  a \t b  ", "output": " a b " },
+  { "input": "a  \r\n  b\r\tc", "output": "a \r\n b\r c" },
+  { "input": "x   y\n", "output": "x y\n" },
+  { "input": "你好  世界\u3000\u3000！", "output": "你好 世界\u3000\u3000！" },
+  { "input": "already single spaced", "output": "already single spaced" },
+  { "input": "", "output": "" }
+]

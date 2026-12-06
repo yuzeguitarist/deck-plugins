@@ -1,0 +1,34 @@
+{
+  "name": "Collapse Spaces",
+  "description": "Turns each run of spaces and tabs into a single space and leaves line breaks as they are",
+  "author": "Deck",
+  "version": "1.0.0",
+  "main": "index.js",
+  "icon": "space",
+  "localizations": {
+    "zh-Hans": {
+      "name": "合并连续空格",
+      "description": "将连续的空格和制表符合并成一个空格，换行不变"
+    },
+    "zh-Hant": {
+      "name": "合併連續空格",
+      "description": "將連續的空格與定位字元合併成一個空格，換行不變"
+    },
+    "ja": {
+      "name": "連続する空白をまとめる",
+      "description": "連続するスペースとタブを 1 つのスペースにまとめます。改行はそのまま残ります"
+    },
+    "ko": {
+      "name": "연속된 공백 합치기",
+      "description": "연속된 공백과 탭을 공백 하나로 합칩니다. 줄바꿈은 그대로 둡니다"
+    },
+    "de": {
+      "name": "Mehrfache Leerzeichen zusammenfassen",
+      "description": "Fasst aufeinanderfolgende Leerzeichen und Tabulatoren zu einem Leerzeichen zusammen, Zeilenumbrüche bleiben erhalten"
+    },
+    "fr": {
+      "name": "Réduire les espaces multiples",
+      "description": "Remplace chaque suite d’espaces et de tabulations par un seul espace, sans toucher aux sauts de ligne"
+    }
+  }
+}
