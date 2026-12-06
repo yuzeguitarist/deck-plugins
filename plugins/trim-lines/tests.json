@@ -1,0 +1,8 @@
+[
+  { "input": "  hello  \n\tworld\t", "output": "hello\nworld" },
+  { "input": "  a  b  ", "output": "a  b" },
+  { "input": "a \r\n b\r c ", "output": "a\nb\nc" },
+  { "input": "x  \n   \n", "output": "x\n\n" },
+  { "input": "\u3000你好 \n\u00a0x\u00a0", "output": "\u3000你好\n\u00a0x\u00a0" },
+  { "input": "", "output": "" }
+]

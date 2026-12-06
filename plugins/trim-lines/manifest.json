@@ -1,0 +1,34 @@
+{
+  "name": "Trim Lines",
+  "description": "Removes spaces and tabs at the start and end of every line",
+  "author": "Deck",
+  "version": "1.0.0",
+  "main": "index.js",
+  "icon": "arrow.right.and.line.vertical.and.arrow.left",
+  "localizations": {
+    "zh-Hans": {
+      "name": "去除行首尾空格",
+      "description": "删除每行开头和结尾的空格与制表符"
+    },
+    "zh-Hant": {
+      "name": "移除行首尾空格",
+      "description": "刪除每行開頭和結尾的空格與定位字元"
+    },
+    "ja": {
+      "name": "行頭と行末の空白を削除",
+      "description": "各行の先頭と末尾にあるスペースとタブを削除します"
+    },
+    "ko": {
+      "name": "줄 앞뒤 공백 제거",
+      "description": "각 줄의 앞과 끝에 있는 공백과 탭을 제거합니다"
+    },
+    "de": {
+      "name": "Zeilen trimmen",
+      "description": "Entfernt Leerzeichen und Tabulatoren am Anfang und Ende jeder Zeile"
+    },
+    "fr": {
+      "name": "Supprimer les espaces de début et de fin",
+      "description": "Supprime les espaces et tabulations au début et à la fin de chaque ligne"
+    }
+  }
+}
