@@ -1,0 +1,9 @@
+[
+  { "input": "zero\u200bwidth\u200c and\u2060 joiner\ufeff", "output": "zerowidth and joiner" },
+  { "input": "soft\u00adhyphen", "output": "softhyphen" },
+  { "input": "10\u00a0km at 9:41\u202fAM\u3000ok", "output": "10 km at 9:41 AM\u3000ok" },
+  { "input": "👨\u200d👩\u200d👧", "output": "👨\u200d👩\u200d👧" },
+  { "input": "\u202a+1 555 0100\u202c \u200eمرحبا\u200f", "output": "+1 555 0100 مرحبا" },
+  { "input": "\ufeffline one\r\nline two\r", "output": "line one\r\nline two\r" },
+  { "input": "", "output": "" }
+]

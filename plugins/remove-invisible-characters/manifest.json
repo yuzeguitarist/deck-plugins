@@ -1,0 +1,34 @@
+{
+  "name": "Remove Invisible Characters",
+  "description": "Removes zero-width characters, soft hyphens and direction marks, and turns no-break spaces into normal spaces",
+  "author": "Deck",
+  "version": "1.0.0",
+  "main": "index.js",
+  "icon": "eye.slash",
+  "localizations": {
+    "zh-Hans": {
+      "name": "去除不可见字符",
+      "description": "删除零宽字符、软连字符和文字方向标记，并将不换行空格换成普通空格"
+    },
+    "zh-Hant": {
+      "name": "移除不可見字元",
+      "description": "刪除零寬字元、軟連字號和文字方向標記，並將不換行空格換成一般空格"
+    },
+    "ja": {
+      "name": "不可視文字を削除",
+      "description": "ゼロ幅文字、ソフトハイフン、文字の方向を示す制御文字を削除し、ノーブレークスペースを通常のスペースにします"
+    },
+    "ko": {
+      "name": "보이지 않는 문자 제거",
+      "description": "폭이 없는 문자, 소프트 하이픈, 방향 표시 문자를 제거하고 줄바꿈 없는 공백을 일반 공백으로 바꿉니다"
+    },
+    "de": {
+      "name": "Unsichtbare Zeichen entfernen",
+      "description": "Entfernt Zeichen ohne Breite, weiche Trennstriche und Richtungsmarken und ersetzt geschützte Leerzeichen durch normale"
+    },
+    "fr": {
+      "name": "Supprimer les caractères invisibles",
+      "description": "Supprime les caractères sans largeur, les traits d’union conditionnels et les marques de direction, et remplace les espaces insécables par des espaces simples"
+    }
+  }
+}
