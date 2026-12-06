@@ -1,0 +1,10 @@
+[
+  { "input": "ＡＢＣ\u3000ａｂｃ\u3000１２３", "output": "ABC abc 123" },
+  { "input": "ｕｓｅｒ＠ｅｘａｍｐｌｅ．ｃｏｍ", "output": "user@example.com" },
+  { "input": "你好，世界！「测试」（一）：是；吗？～。、", "output": "你好，世界！「测试」（一）：是；吗？～。、" },
+  { "input": "价格：１２３．４５元，Ｄｅｃｋ\u3000２．０", "output": "价格：123.45元，Deck 2.0" },
+  { "input": "［ａ｝＋＝／＼＂＇", "output": "[a}+=/\\\"'" },
+  { "input": "ＡＢ\r\nＣＤ\r", "output": "AB\r\nCD\r" },
+  { "input": "abc 123", "output": "abc 123" },
+  { "input": "", "output": "" }
+]

@@ -1,0 +1,34 @@
+{
+  "name": "Full-Width to Half-Width",
+  "description": "Turns full-width letters, digits, symbols and spaces into half-width ones, leaving Chinese punctuation alone",
+  "author": "Deck",
+  "version": "1.0.0",
+  "main": "index.js",
+  "icon": "rectangle.portrait.arrowtriangle.2.inward",
+  "localizations": {
+    "zh-Hans": {
+      "name": "全角转半角",
+      "description": "将全角的字母、数字、符号和空格转为半角，中文标点（如 ，！？）保持不变"
+    },
+    "zh-Hant": {
+      "name": "全形轉半形",
+      "description": "將全形的字母、數字、符號和空格轉為半形，中文標點（如 ，！？）維持不變"
+    },
+    "ja": {
+      "name": "全角を半角に変換",
+      "description": "全角の英数字と記号、スペースを半角にします。句読点や ！？（） はそのまま残ります"
+    },
+    "ko": {
+      "name": "전각을 반각으로 변환",
+      "description": "전각 영문자, 숫자, 기호, 공백을 반각으로 바꿉니다. ，！？ 같은 중국어·일본어 문장 부호는 그대로 둡니다"
+    },
+    "de": {
+      "name": "Vollbreite Zeichen umwandeln",
+      "description": "Wandelt vollbreite Buchstaben, Ziffern, Symbole und Leerzeichen in normale um, chinesische Satzzeichen wie ，！？ bleiben erhalten"
+    },
+    "fr": {
+      "name": "Pleine chasse en demi-chasse",
+      "description": "Convertit lettres, chiffres, symboles et espaces en pleine chasse en caractères normaux, sans toucher à la ponctuation chinoise comme ，！？"
+    }
+  }
+}
