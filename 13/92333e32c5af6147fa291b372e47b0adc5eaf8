@@ -1,0 +1,23 @@
+plugins/remove-duplicate-lines/index.js
+  s_16ac235c8e4f01::t_4b2a84d1741180 1-15
+plugins/remove-duplicate-lines/manifest.json
+  s_16ac235c8e4f01::t_a8eeab6158558c 1-34
+plugins/remove-duplicate-lines/tests.json
+  s_16ac235c8e4f01::t_f6e78a35781340 1-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1392333e32c5af6147fa291b372e47b0adc5eaf8",
+  "prompts": {},
+  "sessions": {
+    "s_16ac235c8e4f01": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87bce41c-edf1-41d5-b728-ccb9682d1d4a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Yuze Pan <145409865+yuzeguitarist@users.noreply.github.com>"
+    }
+  }
+}
