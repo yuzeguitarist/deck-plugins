@@ -1,0 +1,9 @@
+[
+  { "input": "hello world", "output": "helloWorld" },
+  { "input": "user_id\r\nfirst-name\r\nHTTPServerError", "output": "userId\r\nfirstName\r\nhttpServerError" },
+  { "input": "XMLHttpRequest version 2 beta", "output": "xmlHttpRequestVersion2Beta" },
+  { "input": "Ünïcode straße\n用户 名称", "output": "ünïcodeStraße\n用户名称" },
+  { "input": "don't stop", "output": "dontStop" },
+  { "input": "---\n\n  ", "output": "---\n\n  " },
+  { "input": "", "output": "" }
+]

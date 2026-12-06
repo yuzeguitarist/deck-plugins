@@ -1,0 +1,34 @@
+{
+  "name": "Hex to RGB",
+  "description": "Turns hex colors such as #FF8800 or #FF880080 into rgb() or rgba(), leaving the rest of the text as it is",
+  "author": "Deck",
+  "version": "1.0.0",
+  "main": "index.js",
+  "icon": "paintpalette",
+  "localizations": {
+    "zh-Hans": {
+      "name": "十六进制颜色转 RGB",
+      "description": "把 #FF8800、#FF880080 这类十六进制颜色转为 rgb() 或 rgba()，其余文字不变"
+    },
+    "zh-Hant": {
+      "name": "十六進位色碼轉 RGB",
+      "description": "將 #FF8800、#FF880080 這類十六進位色碼轉為 rgb() 或 rgba()，其餘文字不變"
+    },
+    "ja": {
+      "name": "16 進カラーを RGB に変換",
+      "description": "#FF8800 や #FF880080 のような 16 進カラーを rgb() や rgba() に変換します。ほかのテキストはそのままです"
+    },
+    "ko": {
+      "name": "HEX 색상을 RGB로 변환",
+      "description": "#FF8800, #FF880080 같은 16진수 색상을 rgb()나 rgba()로 바꿉니다. 나머지 텍스트는 그대로 둡니다"
+    },
+    "de": {
+      "name": "Hex-Farben in RGB umwandeln",
+      "description": "Wandelt Hex-Farben wie #FF8800 oder #FF880080 in rgb() bzw. rgba() um, der übrige Text bleibt unverändert"
+    },
+    "fr": {
+      "name": "Couleurs hex en RGB",
+      "description": "Convertit les couleurs hexadécimales comme #FF8800 ou #FF880080 en rgb() ou rgba() sans toucher au reste du texte"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+[
+  { "input": "helloWorld", "output": "hello_world" },
+  { "input": "Hello World\r\nfirst-name\r\nXMLHttpRequest", "output": "hello_world\r\nfirst_name\r\nxml_http_request" },
+  { "input": "base64Encode utf8String", "output": "base64_encode_utf8_string" },
+  { "input": "Ünïcode Straße\n用户 名称", "output": "ünïcode_straße\n用户_名称" },
+  { "input": "  padded  input  ", "output": "padded_input" },
+  { "input": "---", "output": "---" },
+  { "input": "", "output": "" }
+]

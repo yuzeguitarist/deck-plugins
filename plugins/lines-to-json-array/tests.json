@@ -1,0 +1,8 @@
+[
+  { "input": "apple\nbanana\ncherry", "output": "[\n  \"apple\",\n  \"banana\",\n  \"cherry\"\n]" },
+  { "input": "  one  \r\n\r\ntwo\r\n   \r\n", "output": "[\n  \"one\",\n  \"two\"\n]" },
+  { "input": "say \"hi\"\nC:\\path\n東京 😀", "output": "[\n  \"say \\\"hi\\\"\",\n  \"C:\\\\path\",\n  \"東京 😀\"\n]" },
+  { "input": "single", "output": "[\n  \"single\"\n]" },
+  { "input": "\n \n", "output": "[]" },
+  { "input": "", "output": "[]" }
+]

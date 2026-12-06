@@ -1,0 +1,10 @@
+[
+  { "input": "https://example.com/page?id=42&utm_source=newsletter&utm_medium=email#section", "output": "https://example.com/page?id=42#section" },
+  { "input": "Link: https://shop.example.com/item?fbclid=IwAR123&gclid=abc", "output": "Link: https://shop.example.com/item" },
+  { "input": "See (https://a.com/?ref=home&utm_campaign=x).\r\n[Docs](https://docs.example.com/?mc_cid=1&mc_eid=2)", "output": "See (https://a.com/?ref=home).\r\n[Docs](https://docs.example.com/)" },
+  { "input": "请看https://example.com/?utm_source=wechat，谢谢！", "output": "请看https://example.com/，谢谢！" },
+  { "input": "https://example.com/search?q=utm&page=2", "output": "https://example.com/search?q=utm&page=2" },
+  { "input": "WWW.Example.com/?UTM_Source=x&id=1", "output": "WWW.Example.com/?id=1" },
+  { "input": "https://app.example.com/#/home?utm_source=x", "output": "https://app.example.com/#/home?utm_source=x" },
+  { "input": "", "output": "" }
+]

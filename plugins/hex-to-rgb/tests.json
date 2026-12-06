@@ -1,0 +1,8 @@
+[
+  { "input": "color: #ff8800;", "output": "color: rgb(255, 136, 0);" },
+  { "input": "#FFF #0f08 #00000080", "output": "rgb(255, 255, 255) rgba(0, 255, 0, 0.533) rgba(0, 0, 0, 0.5)" },
+  { "input": "a { color: #333; }\r\nb { background: #12345678; }", "output": "a { color: rgb(51, 51, 51); }\r\nb { background: rgba(18, 52, 86, 0.47); }" },
+  { "input": "#12345 #abcdefg &#123; issue#fff", "output": "#12345 #abcdefg &#123; issue#fff" },
+  { "input": "主色：#1E90FF，辅色：#FFD700", "output": "主色：rgb(30, 144, 255)，辅色：rgb(255, 215, 0)" },
+  { "input": "", "output": "" }
+]

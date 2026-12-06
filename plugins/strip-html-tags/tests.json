@@ -1,0 +1,10 @@
+[
+  { "input": "<h1>Title</h1><p>Hello <b>world</b> &amp; friends.</p><p>Second<br>line</p>", "output": "Title\n\nHello world & friends.\n\nSecond\nline" },
+  { "input": "<ul>\r\n  <li>One</li>\r\n  <!-- skip -->\r\n  <li>Two &nbsp; three</li>\r\n</ul>", "output": "One\nTwo &nbsp; three" },
+  { "input": "<table><tr><th>Name</th><th>Age</th></tr>\n<tr><td>Alice</td> <td>30</td></tr></table>", "output": "Name\tAge\nAlice\t30" },
+  { "input": "<style>p { color: red; }</style><div>你好，<i>世界</i></div><script>if (a < b) go();</script>", "output": "你好，世界" },
+  { "input": "<p>Code:</p><pre>\nif (a &lt; b) {\n  run();\n}</pre><p>Done</p>", "output": "Code:\n\nif (a < b) {\n  run();\n}\n\nDone" },
+  { "input": "a < b and c > d\nnext line", "output": "a < b and c > d\nnext line" },
+  { "input": "Text <b>bold</b> and <a href=\"x", "output": "Text bold and <a href=\"x" },
+  { "input": "", "output": "" }
+]

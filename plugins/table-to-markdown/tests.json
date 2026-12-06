@@ -1,0 +1,9 @@
+[
+  { "input": "Name\tCity\tScore\r\nAlice\tParis\t90\r\nBob\tBerlin\t85\r\n", "output": "| Name | City | Score |\n| --- | --- | --- |\n| Alice | Paris | 90 |\n| Bob | Berlin | 85 |" },
+  { "input": "name,quote\n\"Smith, John\",\"He said \"\"hi\"\"\"\n", "output": "| name | quote |\n| --- | --- |\n| Smith, John | He said \"hi\" |" },
+  { "input": "a\tb\n\"x|y\"\t\"line1\nline2\"", "output": "| a | b |\n| --- | --- |\n| x\\|y | line1<br>line2 |" },
+  { "input": "名前\t都市\n山田\t\n\t大阪", "output": "| 名前 | 都市 |\n| --- | --- |\n| 山田 |  |\n|  | 大阪 |" },
+  { "input": "Hello, world", "output": "Hello, world" },
+  { "input": "a,b\nc", "output": "a,b\nc" },
+  { "input": "", "output": "" }
+]

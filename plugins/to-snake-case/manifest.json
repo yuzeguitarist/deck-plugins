@@ -1,0 +1,34 @@
+{
+  "name": "Convert to snake_case",
+  "description": "Converts each line to snake_case, splitting words at spaces, hyphens, underscores and case changes",
+  "author": "Deck",
+  "version": "1.0.0",
+  "main": "index.js",
+  "icon": "underline",
+  "localizations": {
+    "zh-Hans": {
+      "name": "转为 snake_case",
+      "description": "逐行转为 snake_case，在空格、连字符、下划线和大小写变化处分词"
+    },
+    "zh-Hant": {
+      "name": "轉為 snake_case",
+      "description": "逐行轉為 snake_case，在空格、連字號、底線和大小寫變化處分詞"
+    },
+    "ja": {
+      "name": "snake_case に変換",
+      "description": "各行を snake_case に変換します。スペース、ハイフン、アンダースコア、大文字と小文字の切り替わりで単語を区切ります"
+    },
+    "ko": {
+      "name": "snake_case로 변환",
+      "description": "각 줄을 snake_case로 바꿉니다. 공백, 하이픈, 밑줄, 대소문자가 바뀌는 곳에서 단어를 나눕니다"
+    },
+    "de": {
+      "name": "In snake_case umwandeln",
+      "description": "Wandelt jede Zeile in snake_case um und trennt Wörter an Leerzeichen, Bindestrichen, Unterstrichen und Großbuchstaben"
+    },
+    "fr": {
+      "name": "Convertir en snake_case",
+      "description": "Convertit chaque ligne en snake_case en coupant les mots aux espaces, tirets, tirets bas et changements de casse"
+    }
+  }
+}

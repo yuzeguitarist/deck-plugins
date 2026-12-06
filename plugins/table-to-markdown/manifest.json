@@ -1,0 +1,34 @@
+{
+  "name": "Table to Markdown",
+  "description": "Turns a table copied from a spreadsheet, or CSV, into a Markdown table with the first row as the header",
+  "author": "Deck",
+  "version": "1.0.0",
+  "main": "index.js",
+  "icon": "tablecells",
+  "localizations": {
+    "zh-Hans": {
+      "name": "表格转 Markdown",
+      "description": "把从电子表格复制的表格或 CSV 转为 Markdown 表格，首行作为表头"
+    },
+    "zh-Hant": {
+      "name": "表格轉 Markdown",
+      "description": "將從試算表複製的表格或 CSV 轉為 Markdown 表格，第一列作為標題列"
+    },
+    "ja": {
+      "name": "表を Markdown に変換",
+      "description": "スプレッドシートからコピーした表や CSV を Markdown の表にします。1 行目が見出しになります"
+    },
+    "ko": {
+      "name": "표를 Markdown으로 변환",
+      "description": "스프레드시트에서 복사한 표나 CSV를 Markdown 표로 바꿉니다. 첫 행이 머리글이 됩니다"
+    },
+    "de": {
+      "name": "Tabelle in Markdown umwandeln",
+      "description": "Wandelt eine aus einer Tabellenkalkulation kopierte Tabelle oder CSV in eine Markdown-Tabelle mit der ersten Zeile als Kopf"
+    },
+    "fr": {
+      "name": "Tableau en Markdown",
+      "description": "Convertit un tableau copié depuis un tableur, ou un CSV, en tableau Markdown dont la première ligne sert d'en-tête"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+[
+  { "input": "helloWorld", "output": "hello-world" },
+  { "input": "Hello World\r\nuser_id\r\nIOError", "output": "hello-world\r\nuser-id\r\nio-error" },
+  { "input": "Café Crème\n用户 名称", "output": "café-crème\n用户-名称" },
+  { "input": "getHTTPResponseCode", "output": "get-http-response-code" },
+  { "input": "  padded  input  ", "output": "padded-input" },
+  { "input": "!!!", "output": "!!!" },
+  { "input": "", "output": "" }
+]
