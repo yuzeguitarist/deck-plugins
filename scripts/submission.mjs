@@ -8,7 +8,8 @@
 //   node scripts/submission.mjs publish <dir>
 //     does the same, then, with the check's result in <dir> (passed, check.txt): puts plugins/<id>/ on
 //     the branch submission/issue-<NUMBER>, opens or updates its pull request, starts its check and
-//     answers on the issue. Needs NUMBER, AUTHOR, AUTHOR_ID, GITHUB_REPOSITORY and GH_TOKEN.
+//     answers on the issue; a submission that no longer passes closes its pull request. Needs NUMBER,
+//     AUTHOR, AUTHOR_ID, GITHUB_REPOSITORY and GH_TOKEN.
 //
 // Nothing in a submission is run by this script.
 
@@ -197,6 +198,26 @@ const run = (cmd, args) => execFileSync(cmd, args, { cwd: root, encoding: "utf8"
 const git = (...args) => run("git", args);
 const gh = (...args) => run("gh", args);
 
+// The issue's open pull request, closed when the submission no longer passes
+function withdraw(branch, why) {
+  for (const pr of JSON.parse(gh("pr", "list", "--head", branch, "--state", "open", "--json", "number")))
+    gh("pr", "close", String(pr.number), "--comment", why);
+}
+
+// A pull request opened by the workflow's token starts its check only once someone approves the run.
+// The check runs with a read-only token and no secrets (check.yml), so the run is approved here; if
+// none is waiting within a minute, the check is started by hand instead.
+function startCheck(repo, branch) {
+  const sha = git("rev-parse", "HEAD").trim();
+  for (let i = 0; i < 12; i++) {
+    const waiting = JSON.parse(gh("api", `repos/${repo}/actions/runs?event=pull_request&status=action_required&head_sha=${sha}`, "--jq", "[.workflow_runs[].id]"));
+    for (const id of waiting) gh("api", "-X", "POST", `repos/${repo}/actions/runs/${id}/approve`);
+    if (waiting.length) return;
+    execFileSync("sleep", ["5"]);
+  }
+  gh("workflow", "run", "check.yml", "--ref", branch);
+}
+
 // One comment on the issue, rewritten each time the submission is read again
 function answer(repo, number, text) {
   const body = `${MARKER}\n${text}`;
@@ -209,20 +230,24 @@ function answer(repo, number, text) {
 function publish(dir) {
   const { NUMBER: number, AUTHOR: author, AUTHOR_ID: authorId, GITHUB_REPOSITORY: repo } = process.env;
   if (!/^\d+$/.test(number ?? "") || !author || !/^\d+$/.test(authorId ?? "") || !repo) throw new Error("NUMBER, AUTHOR, AUTHOR_ID and GITHUB_REPOSITORY are needed");
+  const branch = `submission/issue-${number}`;
   const s = read();
-  if (!s.ok) return answer(repo, number, `This submission could not be read: ${s.error}\n\nOpen the publish page again and continue to GitHub from there.`);
+  if (!s.ok) {
+    withdraw(branch, "The submission in the issue can no longer be read.");
+    return answer(repo, number, `This submission could not be read: ${s.error}\n\nOpen the publish page again and continue to GitHub from there.`);
+  }
 
   const passed = existsSync(join(dir, "passed")) && readFileSync(join(dir, "passed"), "utf8").trim() === "true";
   if (!passed) {
     const report = existsSync(join(dir, "check.txt")) ? readFileSync(join(dir, "check.txt"), "utf8").slice(0, 30_000) : "The check did not finish.";
     const fence = "`".repeat(Math.max(3, ...(report.match(/`+/g) ?? []).map((r) => r.length + 1)));
+    withdraw(branch, "The submission in the issue changed and no longer passes the checks.");
     return answer(repo, number, `\`${s.id}\` did not pass the checks. Fix what is listed below in Deck, then publish it again.\n\n${fence}text\n${report}\n${fence}`);
   }
 
   git("add", "-A", `plugins/${s.id}`);
   if (!git("status", "--porcelain", "--", `plugins/${s.id}`).trim()) return answer(repo, number, `\`${s.id}\` is the same as the version in the repository, so there is nothing to review.`);
 
-  const branch = `submission/issue-${number}`;
   const title = s.before ? `Update plugin ${s.id} to ${s.version}` : `Add plugin ${s.id}`;
   git("switch", "-C", branch);
   git(
@@ -248,8 +273,7 @@ function publish(dir) {
   } else {
     url = gh("pr", "create", "--base", "main", "--head", branch, "--title", title, "--body", body).trim();
   }
-  // a pull request opened by the workflow's token starts no workflow of its own
-  gh("workflow", "run", "check.yml", "--ref", branch);
+  startCheck(repo, branch);
   answer(repo, number, `\`${s.id}\` passed the checks and waits for review in ${url}. Once it is merged, it appears on deckclip.app/plugins.`);
 }
 

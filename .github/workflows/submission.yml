@@ -4,8 +4,8 @@ name: Submission
 # page on deckclip.app fills in; scripts/submission.mjs reads it. The check job writes the plugin and runs
 # the checks with a read-only token. The publish job runs nothing from the submission: it writes the
 # plugin again, puts it on the branch submission/issue-<number>, opens or updates the pull request,
-# starts its check (a pull request opened by the workflow's token starts no workflow) and answers on the
-# issue.
+# approves the run of its check (one that a pull request opened by the workflow's token waits for) and
+# answers on the issue. A submission that no longer passes closes its pull request.
 
 on:
   issues:
