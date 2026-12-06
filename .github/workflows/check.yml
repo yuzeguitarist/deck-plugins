@@ -28,6 +28,18 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: npm ci --ignore-scripts
+      # what the plugins are compared with: the pull request's base, the commit before a push, or, for
+      # a run started by hand or by the submission workflow, where the branch left main
+      - name: Find the base
+        id: base
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$PR_BASE" ]; then base=$PR_BASE
+          elif [ -n "$BEFORE" ]; then base=$BEFORE
+          else base=$(git merge-base origin/main HEAD); fi
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
       - run: node scripts/check.mjs
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}

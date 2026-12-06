@@ -1,0 +1,51 @@
+name: Release
+
+# Every version of every plugin as a zip on the release "plugins": what Deck's Install button and the
+# Terminal command on deckclip.app download, and where the plugins' download counts come from. A zip
+# holds the plugin's folder without tests.json and is named <id>-<version>.zip. One already on the
+# release is left as it is, so its count keeps adding up.
+
+on:
+  push:
+    branches: [main]
+    paths: ['plugins/**']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+
+jobs:
+  zips:
+    name: Upload the zips
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Make the zips
+        run: |
+          mkdir -p "$RUNNER_TEMP/zips"
+          for dir in plugins/*/; do
+            id=$(basename "$dir")
+            version=$(jq -r .version "$dir/manifest.json")
+            (cd "$dir" && zip -X -q -r "$RUNNER_TEMP/zips/$id-$version.zip" . -x tests.json)
+          done
+      - name: Upload the ones the release does not have
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view plugins > /dev/null 2>&1; then
+            gh release create plugins --target "$GITHUB_SHA" --title Plugins --latest=false \
+              --notes "Every version of every plugin, as the zip Deck installs. The plugins' pages on deckclip.app link here."
+          fi
+          have=$(gh release view plugins --json assets --jq '.assets[].name')
+          for zip in "$RUNNER_TEMP"/zips/*.zip; do
+            name=$(basename "$zip")
+            grep -qxF "$name" <<< "$have" || gh release upload plugins "$zip"
+          done

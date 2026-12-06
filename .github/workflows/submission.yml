@@ -1,0 +1,91 @@
+name: Submission
+
+# A plugin submitted through the issue form (.github/ISSUE_TEMPLATE/submit-plugin.yml), which the publish
+# page on deckclip.app fills in; scripts/submission.mjs reads it. The check job writes the plugin and runs
+# the checks with a read-only token. The publish job runs nothing from the submission: it writes the
+# plugin again, puts it on the branch submission/issue-<number>, opens or updates the pull request,
+# starts its check (a pull request opened by the workflow's token starts no workflow) and answers on the
+# issue.
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions: {}
+
+concurrency:
+  group: submission-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check the submission
+    if: github.event.issue.state == 'open' && startsWith(github.event.issue.body, '### Plugin')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Write the plugin
+        env:
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/result"
+          node scripts/submission.mjs read "$RUNNER_TEMP/result/submission.json"
+      - name: Check the plugins
+        env:
+          BASE_SHA: ${{ github.sha }}
+        run: |
+          result="$RUNNER_TEMP/result"
+          if [ "$(jq -r .ok "$result/submission.json")" != true ]; then
+            echo false > "$result/passed"
+          elif node scripts/check.mjs > "$result/check.txt" 2>&1; then
+            echo true > "$result/passed"
+          else
+            echo false > "$result/passed"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: result
+          path: ${{ runner.temp }}/result/
+          retention-days: 1
+
+  publish:
+    name: Open the pull request
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: result
+          path: ${{ runner.temp }}/result
+      - name: Open the pull request
+        env:
+          BODY: ${{ github.event.issue.body }}
+          NUMBER: ${{ github.event.issue.number }}
+          AUTHOR: ${{ github.event.issue.user.login }}
+          AUTHOR_ID: ${{ github.event.issue.user.id }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/submission.mjs publish "$RUNNER_TEMP/result"

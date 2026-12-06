@@ -96,7 +96,17 @@ At least one case. Each case loads the script in a fresh context, calls `transfo
 
 ## Adding a plugin
 
-Open a pull request that adds `plugins/<id>/`.
+Open a pull request that adds `plugins/<id>/`, or publish the plugin from Deck: Deck opens [deckclip.app/plugins/publish](https://deckclip.app/plugins/publish), which fills in the issue form [Submit a plugin](.github/ISSUE_TEMPLATE/submit-plugin.yml) on this repository.
+
+For an issue made with that form, [`submission.yml`](.github/workflows/submission.yml) runs [`scripts/submission.mjs`](scripts/submission.mjs):
+
+1. The plugin under `### Plugin` (base64url of raw DEFLATE of the JSON `{ id, manifest, script, tests, terms }`) is written to `plugins/<id>/`, and the checks run with a read-only token.
+2. If they pass, the plugin is committed under its author's GitHub name to the branch `submission/issue-<number>`, a pull request that closes the issue is opened or updated, and the checks start on it.
+3. The result is a comment on the issue, rewritten when the issue is edited.
+
+## Downloads
+
+[`release.yml`](.github/workflows/release.yml) puts every version of every plugin on the release [`plugins`](https://github.com/yuzeguitarist/deck-plugins/releases/tag/plugins) as `<id>-<version>.zip`, the plugin's folder without `tests.json`. A zip already on the release is not replaced. Deck's Install button and the Terminal command on deckclip.app download these zips, and the website shows the sum of each plugin's `download_count`.
 
 ## License
 

@@ -1,0 +1,16 @@
+name: Submit a plugin
+description: Filled in by the publish page on deckclip.app
+title: Submit a plugin
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is filled in by [deckclip.app/plugins/publish](https://deckclip.app/plugins/publish), which Deck opens when you publish a plugin. Create the issue: a check runs on the plugin and, if it passes, a pull request is opened for review. The answer appears below the issue.
+  - type: textarea
+    id: plugin
+    attributes:
+      label: Plugin
+      description: Written by the publish page. An edit here breaks the submission.
+      render: text
+    validations:
+      required: true
